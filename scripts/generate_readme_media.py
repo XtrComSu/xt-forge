@@ -377,8 +377,159 @@ def _render_terminal_player(
     )
 
 
+def build_comfy_banner_svg() -> str:
+    """Render a sleek, ComfyUI-inspired dark-slate hero banner with live node-graph preview."""
+    w, h = 1040, 310
+    parts: list[str] = [
+        '<g font-family="Inter, system-ui, -apple-system, sans-serif">',
+        # Window chrome bar
+        '<rect x="1" y="1" width="1038" height="36" rx="18" fill="#11141c"/>',
+        '<rect x="1" y="20" width="1038" height="18" fill="#11141c"/>',
+        '<line x1="1" y1="38" x2="1039" y2="38" stroke="#1f2533"/>',
+        '<circle cx="24" cy="20" r="5" fill="#ff5f56"/>',
+        '<circle cx="42" cy="20" r="5" fill="#ffbd2e"/>',
+        '<circle cx="60" cy="20" r="5" fill="#27c93f"/>',
+        '<text x="84" y="24" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="11">xt-forge · workbench · v0.4.8-Damascus</text>',
+        '<rect x="900" y="10" width="118" height="20" rx="10" fill="#161a24" stroke="#262d3f"/>',
+        '<circle cx="914" cy="20" r="3.5" fill="#34d399"/>',
+        '<text x="924" y="24" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">RUST + GO READY</text>',
+        # Left hero column
+        '<text x="42" y="96" fill="#edf1f7" font-size="38" font-weight="800" letter-spacing="-0.5">xt-forge</text>',
+        '<text x="42" y="126" fill="#8b95ab" font-size="15">Local agent workbench for multi-GB reverse engineering,</text>',
+        '<text x="42" y="148" fill="#8b95ab" font-size="15">AST call-graph auditing, CVE intel &amp; sub-1KB MCP routing.</text>',
+    ]
+
+    pills = [
+        ("93.3% Pass", "#34d399"),
+        ("1.35 KB --meta", "#60a5fa"),
+        ("5+ GiB BinaryView", "#ff4d5a"),
+    ]
+    px = 42
+    for lbl, col in pills:
+        pw = int(len(lbl) * 7.2 + 28)
+        parts.append(f'<rect x="{px}" y="174" width="{pw}" height="28" rx="14" fill="#11141c" stroke="#262d3f"/>')
+        parts.append(f'<circle cx="{px + 13}" cy="188" r="3.5" fill="{col}"/>')
+        parts.append(f'<text x="{px + 23}" y="192" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">{escape(lbl)}</text>')
+        px += pw + 12
+
+    # Bottom mini command bar
+    parts.append('<rect x="42" y="226" width="460" height="44" rx="10" fill="#08090d" stroke="#1f2533"/>')
+    parts.append('<text x="58" y="253" fill="#ff4d5a" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">$</text>')
+    parts.append('<text x="74" y="253" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="13">xt-forge --meta  # 4 primitives · 346 tokens</text>')
+
+    # Right ComfyUI-style node graph canvas
+    parts.append('<rect x="530" y="56" width="474" height="224" rx="14" fill="#08090d" stroke="#1f2533"/>')
+    # Subtle dot grid
+    for gx in range(550, 995, 24):
+        for gy in range(74, 270, 24):
+            parts.append(f'<circle cx="{gx}" cy="{gy}" r="1" fill="#1b2130"/>')
+
+    # Bezier node wires
+    parts.append('<path d="M 672 126 C 705 126, 700 164, 728 164" fill="none" stroke="#60a5fa" stroke-width="2.2"/>')
+    parts.append('<path d="M 672 214 C 705 214, 700 182, 728 182" fill="none" stroke="#ff4d5a" stroke-width="2.2"/>')
+    parts.append('<path d="M 862 173 C 884 173, 884 173, 902 173" fill="none" stroke="#34d399" stroke-width="2.2"/>')
+
+    # Node 1: Source AST
+    parts.append('<rect x="548" y="88" width="124" height="68" rx="10" fill="#11141c" stroke="#263148"/>')
+    parts.append('<rect x="548" y="88" width="124" height="22" rx="10" fill="#162033"/>')
+    parts.append('<text x="560" y="103" fill="#60a5fa" font-size="10" font-weight="700">SOURCE AST</text>')
+    parts.append('<text x="560" y="128" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="10">code graph</text>')
+    parts.append('<text x="560" y="144" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="10">code audit</text>')
+    parts.append('<circle cx="672" cy="126" r="4.5" fill="#60a5fa" stroke="#08090d" stroke-width="1.5"/>')
+
+    # Node 2: BinaryView
+    parts.append('<rect x="548" y="176" width="124" height="68" rx="10" fill="#11141c" stroke="#3b2329"/>')
+    parts.append('<rect x="548" y="176" width="124" height="22" rx="10" fill="#261318"/>')
+    parts.append('<text x="560" y="191" fill="#ff4d5a" font-size="10" font-weight="700">MULTI-GB RE</text>')
+    parts.append('<text x="560" y="216" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="10">re consts</text>')
+    parts.append('<text x="560" y="232" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="10">re anchors</text>')
+    parts.append('<circle cx="672" cy="214" r="4.5" fill="#ff4d5a" stroke="#08090d" stroke-width="1.5"/>')
+
+    # Node 3: Go --meta Hub
+    parts.append('<rect x="728" y="132" width="134" height="82" rx="10" fill="#11141c" stroke="#2d3548"/>')
+    parts.append('<rect x="728" y="132" width="134" height="22" rx="10" fill="#1b1829"/>')
+    parts.append('<text x="740" y="147" fill="#a78bfa" font-size="10" font-weight="700">GO --META HUB</text>')
+    parts.append('<text x="740" y="170" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="10">xt_discover</text>')
+    parts.append('<text x="740" y="185" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="10">xt_call</text>')
+    parts.append('<text x="740" y="200" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="10">1,384 B schema</text>')
+    parts.append('<circle cx="728" cy="164" r="4.5" fill="#60a5fa" stroke="#08090d" stroke-width="1.5"/>')
+    parts.append('<circle cx="728" cy="182" r="4.5" fill="#ff4d5a" stroke="#08090d" stroke-width="1.5"/>')
+    parts.append('<circle cx="862" cy="173" r="4.5" fill="#34d399" stroke="#08090d" stroke-width="1.5"/>')
+
+    # Node 4: Verified Output
+    parts.append('<rect x="902" y="136" width="88" height="74" rx="10" fill="#11141c" stroke="#1e3a2f"/>')
+    parts.append('<rect x="902" y="136" width="88" height="22" rx="10" fill="#102920"/>')
+    parts.append('<text x="914" y="151" fill="#34d399" font-size="10" font-weight="700">VERIFIED</text>')
+    parts.append('<text x="914" y="175" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="10">JSON/CLI</text>')
+    parts.append('<text x="914" y="191" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="10">.xtbak</text>')
+    parts.append('<circle cx="902" cy="173" r="4.5" fill="#34d399" stroke="#08090d" stroke-width="1.5"/>')
+
+    parts.append("</g>")
+    return _svg_wrap("XT-Forge Comfy Studio Banner", w, h, "\n".join(parts))
+
+
+def build_mcp_compression_svg() -> str:
+    """Visual comparison of Raw 229-tool MCP schema vs xt-forge --meta gateway."""
+    w, h = 1040, 250
+    parts: list[str] = [
+        '<g font-family="Inter, system-ui, -apple-system, sans-serif">',
+        '<text x="36" y="42" fill="#edf1f7" font-size="18" font-weight="700">Sub-1KB MCP Schema Compression (99.96% Reduction)</text>',
+        '<text x="36" y="64" fill="#8b95ab" font-size="13">Upfront prompt context consumed by tools/list before the first user turn</text>',
+        # Raw REA bar
+        '<text x="36" y="106" fill="#edf1f7" font-size="13" font-weight="600">Raw 229-Tool MCP Catalog</text>',
+        '<rect x="260" y="90" width="540" height="22" rx="11" fill="#161a24"/>',
+        '<rect x="260" y="90" width="540" height="22" rx="11" fill="#ff4d5a"/>',
+        '<text x="816" y="106" fill="#ff4d5a" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">3,505 KB (~875K tokens)</text>',
+        # xt-forge Go --meta bar
+        '<text x="36" y="148" fill="#edf1f7" font-size="13" font-weight="600">xt-forge --meta (Go Hub)</text>',
+        '<rect x="260" y="132" width="540" height="22" rx="11" fill="#161a24"/>',
+        '<rect x="260" y="132" width="14" height="22" rx="7" fill="#34d399"/>',
+        '<text x="816" y="148" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">1,384 B (346 tokens)</text>',
+        # Footer pills
+        '<rect x="36" y="178" width="968" height="44" rx="10" fill="#11141c" stroke="#1f2533"/>',
+        '<text x="56" y="205" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="12">4 Primitives:  xt_discover (search)  ·  xt_schema (lazy fetch)  ·  xt_call (idempotent)  ·  xt_batch (parallel)</text>',
+        '</g>',
+    ]
+    return _svg_wrap("MCP Schema Compression", w, h, "\n".join(parts))
+
+
+def build_multigb_streaming_svg() -> str:
+    """Visual comparison of BinaryView 64-bit streaming RSS vs full-file read_bytes()."""
+    w, h = 1040, 290
+    parts: list[str] = [
+        '<g font-family="Inter, system-ui, -apple-system, sans-serif">',
+        '<text x="36" y="42" fill="#edf1f7" font-size="18" font-weight="700">Multi-GB BinaryView Streaming · Constant Bounded RSS</text>',
+        '<text x="36" y="64" fill="#8b95ab" font-size="13">64-bit mmap + os.pread with Linux SEEK_DATA/SEEK_HOLE sparse zero-page skipping</text>',
+        '<rect x="36" y="84" width="968" height="174" rx="12" fill="#11141c" stroke="#1f2533"/>',
+        # Grid lines
+        '<line x1="90" y1="115" x2="970" y2="115" stroke="#1b2130" stroke-dasharray="4 4"/>',
+        '<line x1="90" y1="165" x2="970" y2="165" stroke="#1b2130" stroke-dasharray="4 4"/>',
+        '<line x1="90" y1="215" x2="970" y2="215" stroke="#262d3f"/>',
+        '<text x="48" y="119" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="10">5 GiB</text>',
+        '<text x="48" y="169" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="10">2 GiB</text>',
+        '<text x="48" y="219" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="10">&lt;32 MB</text>',
+        # Linear OOM curve (read_bytes)
+        '<path d="M 110 212 L 320 185 L 540 150 L 760 112 L 950 96" fill="none" stroke="#ff4d5a" stroke-width="2.5" stroke-dasharray="6 4"/>',
+        '<text x="580" y="122" fill="#ff4d5a" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Path.read_bytes() -&gt; OOM</text>',
+        # Flat BinaryView curve
+        '<path d="M 110 213 L 320 212 L 540 212 L 760 211 L 950 211" fill="none" stroke="#34d399" stroke-width="3"/>',
+        '<text x="680" y="202" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">xt-forge BinaryView (&lt;32 MB RSS)</text>',
+        # X-axis labels
+        '<text x="110" y="238" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="11">100 MB</text>',
+        '<text x="320" y="238" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="11">1 GiB</text>',
+        '<text x="540" y="238" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="11">2.5 GiB</text>',
+        '<text x="760" y="238" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="11">4 GiB (64-bit)</text>',
+        '<text x="920" y="238" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="11">5 GiB</text>',
+        '</g>',
+    ]
+    return _svg_wrap("Multi-GB BinaryView Streaming", w, h, "\n".join(parts))
+
+
 def main() -> None:
     ASSETS.mkdir(parents=True, exist_ok=True)
+    (ASSETS / "xtforge-comfy-banner.svg").write_text(build_comfy_banner_svg(), encoding="utf-8")
+    (ASSETS / "mcp-token-compression.svg").write_text(build_mcp_compression_svg(), encoding="utf-8")
+    (ASSETS / "multigb-streaming-chart.svg").write_text(build_multigb_streaming_svg(), encoding="utf-8")
     (ASSETS / "architecture-stack.svg").write_text(build_architecture_svg(), encoding="utf-8")
     (ASSETS / "capabilities-bento.svg").write_text(build_capabilities_bento_svg(), encoding="utf-8")
     (ASSETS / "benchmark-9tier.svg").write_text(build_benchmark_svg(), encoding="utf-8")

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="250" viewBox="0 0 1040 250" role="img" aria-labelledby="title">
+<title id="title">MCP Schema Compression</title>
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#0b0d13"/>
+    <stop offset="100%" stop-color="#090b10"/>
+  </linearGradient>
+  <linearGradient id="topGlow" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#ff4d5a" stop-opacity="0.85"/>
+    <stop offset="50%" stop-color="#60a5fa" stop-opacity="0.75"/>
+    <stop offset="100%" stop-color="#34d399" stop-opacity="0.75"/>
+  </linearGradient>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 z" fill="#58627a"/>
+  </marker>
+</defs>
+<rect width="1040" height="250" rx="18" fill="url(#bgGrad)" stroke="#1f2533"/>
+<rect x="24" y="1" width="992" height="2" rx="1" fill="url(#topGlow)"/>
+<g font-family="Inter, system-ui, -apple-system, sans-serif">
+<text x="36" y="42" fill="#edf1f7" font-size="18" font-weight="700">Sub-1KB MCP Schema Compression (99.96% Reduction)</text>
+<text x="36" y="64" fill="#8b95ab" font-size="13">Upfront prompt context consumed by tools/list before the first user turn</text>
+<text x="36" y="106" fill="#edf1f7" font-size="13" font-weight="600">Raw 229-Tool MCP Catalog</text>
+<rect x="260" y="90" width="540" height="22" rx="11" fill="#161a24"/>
+<rect x="260" y="90" width="540" height="22" rx="11" fill="#ff4d5a"/>
+<text x="816" y="106" fill="#ff4d5a" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">3,505 KB (~875K tokens)</text>
+<text x="36" y="148" fill="#edf1f7" font-size="13" font-weight="600">xt-forge --meta (Go Hub)</text>
+<rect x="260" y="132" width="540" height="22" rx="11" fill="#161a24"/>
+<rect x="260" y="132" width="14" height="22" rx="7" fill="#34d399"/>
+<text x="816" y="148" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">1,384 B (346 tokens)</text>
+<rect x="36" y="178" width="968" height="44" rx="10" fill="#11141c" stroke="#1f2533"/>
+<text x="56" y="205" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="12">4 Primitives:  xt_discover (search)  ·  xt_schema (lazy fetch)  ·  xt_call (idempotent)  ·  xt_batch (parallel)</text>
+</g>
+</svg>

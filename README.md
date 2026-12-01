@@ -30,6 +30,10 @@
 </div>
 
 <p align="center">
+  <img src="docs/assets/xtforge-comfy-banner.svg" alt="xt-forge Comfy Studio Banner" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/assets/hero-showcase.gif" alt="xt-forge Interactive Product Tour" width="100%" />
 </p>
 
@@ -85,6 +89,10 @@ See [Architecture: Rust & Go Engines](docs/ARCHITECTURE-RUST-GO.md) for binary l
 Traditional RE tools load entire binaries into memory or freeze on stripped 100+ MB and multi-GB images. `xt-forge` uses a 64-bit streaming `BinaryView` (`mmap` + `os.pread` with Linux `SEEK_DATA`/`SEEK_HOLE` sparse skipping) so inspections stay fast and memory-bounded past 4 GiB.
 
 <p align="center">
+  <img src="docs/assets/multigb-streaming-chart.svg" alt="Multi-GB BinaryView Streaming RSS vs Path.read_bytes()" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/assets/re-workflow.gif" alt="Native Binary Inspection & Windowed Disassembly" width="100%" />
 </p>
 
@@ -123,6 +131,10 @@ Replace multi-turn `grep` and manual file-reading loops with import-resolved AST
 ## MCP Gateway
 
 Mounting large MCP servers directly into an agent harness consumes tens of thousands of tokens upfront. `xt-forge --meta` compresses local tools and upstream MCPs into **4 primitives** (`1,384 B` / `346` tokens in Go):
+
+<p align="center">
+  <img src="docs/assets/mcp-token-compression.svg" alt="Sub-1KB MCP Schema Compression" width="100%" />
+</p>
 
 ```json
 {
