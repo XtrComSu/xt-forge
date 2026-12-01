@@ -124,9 +124,20 @@ class ManagedArtifactTest(unittest.TestCase):
 
     def test_native_pe_is_rejected_with_a_clear_message(self) -> None:
         """A native DLL must say why, not return an empty inventory."""
-        report = inspect_artifact("/tmp/pe_t.exe")
-        if report["ok"]:
-            self.skipTest("/tmp/pe_t.exe is absent or unexpectedly managed")
+        import struct
+        with tempfile.TemporaryDirectory() as td:
+            native_pe = Path(td) / "native.exe"
+            # Minimal valid PE32+ header without a CLR runtime header (data dir 14 == 0).
+            buf = bytearray(0x200)
+            buf[0:2] = b"MZ"
+            struct.pack_into("<I", buf, 0x3C, 0x80)
+            buf[0x80:0x84] = b"PE\x00\x00"
+            struct.pack_into("<HHIIIHH", buf, 0x84, 0x8664, 1, 0, 0, 0, 0xF0, 0x22)
+            struct.pack_into("<H", buf, 0x98, 0x20B)  # PE32+
+            struct.pack_into("<I", buf, 0x98 + 108, 16)  # NumberOfRvaAndSizes
+            native_pe.write_bytes(bytes(buf))
+            report = inspect_artifact(str(native_pe))
+        self.assertFalse(report["ok"])
         self.assertIn("not a .NET assembly", report["error"])
 
     def test_garbage_is_rejected(self) -> None:

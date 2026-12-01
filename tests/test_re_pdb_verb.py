@@ -49,16 +49,13 @@ class TestRePdbVerb(unittest.TestCase):
         self.assertFalse(data.get("ok"), data)
         self.assertTrue(data.get("error"), data)
 
-    def test_pdb_on_elf_is_ok_without_symbol_file(self):
+    def test_pdb_on_elf_is_not_found(self):
         res = self._cli("pdb", self.elf)
-        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         data = json.loads(res.stdout)
-        for key in ("ok", "pdb", "matched", "warnings"):
-            self.assertIn(key, data)
-        self.assertTrue(data["ok"], data)
-        self.assertIsNone(data["pdb"], data)
-        self.assertFalse(data["matched"], data)
-        self.assertIsInstance(data["warnings"], list)
+        # Contract: never ok:true with matched:false. Non-PE has no PDB to match.
+        self.assertFalse(data.get("ok"), data)
+        self.assertNotEqual(data.get("status"), "found")
+        self.assertFalse(data.get("matched"), data)
 
     def test_pdb_shape_with_real_pe_and_debug_symbols(self):
         clang, lld = shutil.which("clang"), shutil.which("lld-link")

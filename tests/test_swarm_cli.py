@@ -23,7 +23,7 @@ class TestSwarmCLI(unittest.TestCase):
         self.assertIn("solve", res.stdout)
 
     def test_swarm_solve_json(self):
-        plain = b"AUTHENTICATED_SESSION_KEY_ROBLOX"
+        plain = b"AUTHENTICATED_SESSION_KEY_TOKEN"
         key = 0x42
         cipher = bytes(b ^ key for b in plain)
         blob = b"\x00" * 32 + cipher + b"\x00" * 32

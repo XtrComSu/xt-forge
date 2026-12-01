@@ -226,7 +226,8 @@ def _inspect_directory(root: Path) -> dict[str, Any]:
             continue
         scanned += 1
         try:
-            head = candidate.open("rb").read(20)
+            with candidate.open("rb") as fh:
+                head = fh.read(20)
         except OSError:
             continue
         if not _looks_like_v8_cache(head):

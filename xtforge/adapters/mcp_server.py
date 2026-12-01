@@ -145,6 +145,8 @@ def _re_inspect_args(args: dict[str, Any]) -> list[str]:
         # `re bookmarks set <path> <addr>` are different commands.
         "bookmarks": ("target", "name", "comment"),
         "bulk": ("pattern",),
+        "consts": ("header",),
+        "stress": ("size_mb",),
     }
     for key in options.get(verb, ()):
         command.extend(_opt(args, key))
@@ -653,12 +655,13 @@ TOOLS: list[dict[str, Any]] = [
             "guidance", "workflows", "guide", "goto", "nav", "resume", "bookmark", "step", "capture-diff", "capture-compare", "correlate", "coverage", "recon-coverage", "evaluate-coverage", "api", "api-contract", "abi", "bundle-diff", "compare-bundles", "bundle-compare", "fn-match", "fnmatch", "match-functions", "firmware-carve", "carve", "extract-firmware", "evidence-export", "evidence-import", "app", "appgraph", "application-graph", "il2cpp", "il2cpp-metadata", "global-metadata", "dart", "dart-aot", "snapshot", "swift", "swift-types", "ntfs", "ntfs-journal", "firmware", "fv", "uefi-firmware", "assetcatalog", "car", "unknowns", "obligations", "v8cache", "codecache", "cdp", "dex-search", "dex-refs", "hap", "model", "gdb", "ptrace", "playwright",
             "objc", "objc-classes", "objc-protocols", "nib", "interface-builder", "fuses", "electron-fuses", "deps", "vulns", "cve-scan", "remediate", "cve-info",
             "keyed", "keyed-archive", "jvm", "maven", "nuget",
-            "bundle", "appbundle",
+            "bundle", "appbundle", "consts", "stress",
         ]},
          "limit": _INT, "member": _TEXT, "arch": _TEXT, "target": _TEXT,
          "bytes": _INT, "max_instructions": _INT, "max_functions": _INT, "flow": _BOOL,
          "pattern": _TEXT, "hex": _BOOL, "regex": _BOOL, "context": _INT,
          "ignore_case": _BOOL, "name": _TEXT, "comment": _TEXT,
+         "header": _TEXT, "size_mb": _INT,
          "sub": {"type": "string",
                  "enum": ["list", "set", "unset", "next", "prev",
                           "artifact", "members", "boundaries",
@@ -708,7 +711,7 @@ TOOLS: list[dict[str, Any]] = [
     ),
     _tool(
         "re_rbxm",
-        "Inspect Roblox .rbxm/.rbxl binary model containers: parses INST/PROP/SIGN/HASH/SSTR chunks, flags chunks covered by SIGN Ed25519 records vs unsigned Luau Source bytecode, and locates 27-byte tagged Color3 constant triples.",
+        "Inspect tagged .rbxm/.rbxl binary model containers: parses INST/PROP/SIGN/HASH/SSTR chunks, flags chunks covered by SIGN Ed25519 records vs unsigned bytecode, and locates 27-byte tagged Color3 constant triples.",
         {"path": _TEXT}, ["path"],
         lambda a: ["re", "rbxm", _str(a, "path")],
     ),

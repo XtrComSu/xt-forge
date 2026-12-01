@@ -311,7 +311,11 @@ def _add_re(sub) -> None:
                                        "deps", "vulns", "cve-scan", "remediate", "cve-info",
                                        "keyed", "keyed-archive", "jvm", "maven",
                                        "nuget", "appbundle", "bundle",
-                                       "bookmarks", "bulk"])
+                                       "bookmarks", "bulk",
+                                       "consts", "stress"])
+    r.add_argument("--header", help="consts: C/C++ header file with #define macros")
+    r.add_argument("--size-mb", dest="size_mb", type=int, default=5120,
+                   help="stress: synthetic CTF binary size in MiB (capped at 5120 MiB)")
     r.add_argument("--write", action="store_true",
                    help="remediate: actually write the edits (default is a verified dry run)")
     r.add_argument("--allow-major", action="store_true",
@@ -335,6 +339,7 @@ def _add_re(sub) -> None:
     r.add_argument("--arch", help="SYS: select a slice of a universal Mach-O, or the architecture of a raw image (with --base)")
     r.add_argument("--base", type=lambda value: int(value, 0), default=None,
                    help="SYS: load address for a headerless raw image (decimal or 0x hex)")
+    r.add_argument("--pdb", help="re pdb: explicit PDB path to use")
     r.add_argument("--bytes", type=int, default=0, help="disasm-native: maximum bytes to inspect")
     r.add_argument("--flow", action="store_true", help="disasm-native: follow reachable direct branches")
     r.add_argument("--max-functions", type=int, default=0, help="xrefs-native: maximum functions to scan")

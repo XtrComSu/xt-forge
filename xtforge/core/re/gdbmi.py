@@ -182,6 +182,13 @@ class Session:
         except subprocess.TimeoutExpired:
             self._process.kill()
             self._process.wait(timeout=5)
+        finally:
+            for stream in (self._process.stdin, self._process.stdout):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
 
 
 def _stop_at_entry(session: "Session", binary: Path) -> dict[str, Any]:

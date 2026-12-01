@@ -1,15 +1,14 @@
-"""Sober-Hardened Reverse Engineering Engine (`xtforge.core.re.sober_re`).
+"""Hardened Reverse Engineering Engine (`xtforge.core.re.sober_re`).
 
-Built directly from post-mortem analysis of the Sober / Roblox (`libroblox.so`,
-`libloader.so`, `.rbxm` DataModel patches, and live Flatpak `Main` process)
-reverse-engineering campaigns to eliminate the exact failure modes agents hit:
+Built for real-world stripped, sectionless, and multi-100MB native targets to
+eliminate the exact failure modes reverse-engineering workflows hit:
 
-1. Section-Header-Stripped ELF Blindness (`e_shnum == 0` on `libloader.so`
-   misdiagnosed as "packed" when `PT_LOAD` + `PT_DYNAMIC` are intact).
+1. Section-Header-Stripped ELF Blindness (`e_shnum == 0` misdiagnosed as
+   "packed" when `PT_LOAD` + `PT_DYNAMIC` are intact).
 2. Android Bionic NDK ELF Traps (`SHT_ANDROID_RELA` / `APS2` packed relocations,
    `LIBC`/`LIBC_N` version stamps, 4-byte `pthread_mutex_t` ABI clobbering, and
    `.bss` overlap when expanding `DT_RELA`).
-3. 120 MB Stripped Binary OOM (`libroblox.so` freezing Ghidra at 2.7M lines):
+3. 100+ MB Stripped Binary OOM (full-image disassembly freezing or exhausting RAM):
    solved via O(1) `--start-address`/`--stop-address` windowed disassembly +
    streaming RIP-relative `lea` string-anchor -> function-prologue resolution.
 4. Live Process Memory False Negatives & Sparse-Page OOM Kills:
@@ -631,7 +630,7 @@ def probe_live_process(pid: int) -> dict[str, Any]:
 
 
 def inspect_rbxm_container(path: str | Path) -> dict[str, Any]:
-    """Parse Roblox `.rbxm`/`.rbxl` containers, `SIGN`/`HASH` integrity chunks, `Source` bytecode, and 27B Color3 triples."""
+    """Parse tagged `.rbxm`/`.rbxl` binary model containers, `SIGN`/`HASH` integrity chunks, `Source` bytecode, and 27B Color3 triples."""
     canon = guard.read_guard(path)
     raw = canon.read_bytes()
     magic = b"<roblox!\x89\xff\r\n\x1a\n"

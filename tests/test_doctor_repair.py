@@ -16,7 +16,7 @@ from xtforge.core.diagnostics import (  # noqa: E402
     MCP_NOT_REGISTERED, MCP_REGISTERED_DISABLED,
 )
 
-NAMES = {"launcher", "runtime", "native hub", "skills", "mcp"}
+NAMES = {"launcher", "runtime", "native hub", "skills", "mcp", "disk"}
 KEYS = {"name", "ok", "value", "detail", "repair"}
 
 

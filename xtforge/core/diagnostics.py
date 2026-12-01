@@ -235,11 +235,22 @@ def _mcp_check() -> tuple[bool, str, str, str]:
     return True, "registered", f"xt-forge MCP server is registered in {config_path}", ""
 
 
+def _disk_check() -> tuple[bool, str, str, str]:
+    usage = shutil.disk_usage(xt_home())
+    free_gb = usage.free / (1024 ** 3)
+    pct_free = (usage.free / usage.total * 100.0) if usage.total else 0.0
+    ok = pct_free >= 10.0 and free_gb >= 1.5
+    val = f"{free_gb:.1f} GiB free ({pct_free:.1f}%)"
+    detail = f"disk usage on {xt_home()}: {val}"
+    repair = "Free disk space before running multi-GB RE or live traces" if not ok else ""
+    return ok, val, detail, repair
+
+
 def _repair_checks() -> list[dict[str, object]]:
-    """The five repair-oriented doctor lines; a failing probe is a report line."""
+    """The repair-oriented doctor lines; a failing probe is a report line."""
     probes = (("launcher", _launcher_check), ("runtime", _runtime_check),
               ("native hub", _native_hub_check), ("skills", _skill_check),
-              ("mcp", _mcp_check))
+              ("mcp", _mcp_check), ("disk", _disk_check))
     items = []
     for name, probe in probes:
         try:

@@ -883,7 +883,7 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "path": {"type": "string", "description": "Path to ELF binary (e.g. libloader.so or libroblox.so)."},
+                "path": {"type": "string", "description": "Path to ELF binary (e.g. libloader.so or libengine.so)."},
             },
         },
     },
@@ -931,7 +931,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "inspect_rbxm_container",
-        "description": "Inspect Roblox .rbxm/.rbxl binary model containers: parses INST/PROP/SIGN/HASH/SSTR chunks, flags chunks covered by SIGN Ed25519 records vs unsigned Luau Source bytecode, and locates 27-byte tagged Color3 constant triples.",
+        "description": "Inspect tagged .rbxm/.rbxl binary model containers: parses INST/PROP/SIGN/HASH/SSTR chunks, flags chunks covered by SIGN Ed25519 records vs unsigned bytecode, and locates 27-byte tagged Color3 constant triples.",
         "inputSchema": {
             "type": "object",
             "properties": {

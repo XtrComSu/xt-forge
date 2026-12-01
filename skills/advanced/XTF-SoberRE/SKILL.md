@@ -1,19 +1,19 @@
 ---
 name: XTF-SoberRE
-description: Analyze 100+ MB stripped ELFs, sectionless binaries (e_shnum=0), Android Bionic APS2 relocations, Roblox .rbxm containers, and safe process_vm_readv memory probes.
+description: Analyze 100+ MB stripped ELFs, sectionless binaries (e_shnum=0), Android Bionic APS2 relocations, tagged .rbxm containers, and safe process_vm_readv memory probes.
 ---
 
 # XTF-SoberRE (Advanced Tier)
 
 **Quick start:** `xt-forge re deep-elf <elf> --json` | `xt-forge re anchors <elf> --target "<str>" --json`
 
-Hardened native reverse engineering for massive or stripped Linux/Android/Roblox targets where Ghidra OOMs or standard tools misdiagnose `e_shnum=0` as packed.
+Hardened native reverse engineering for massive or stripped Linux/Android/runtime targets where Ghidra OOMs or standard tools misdiagnose `e_shnum=0` as packed.
 
 ## When to use
-- Stripped 100+ MB C++ ELFs (`libroblox.so`, game engines, runtimes) where `objdump -d` or Ghidra stalls.
+- Stripped 100+ MB C++ ELFs (game engines, runtimes, large native libraries) where `objdump -d` or Ghidra stalls.
 - Sectionless ELFs (`e_shnum=0`) or Android Bionic ELFs (`SHT_ANDROID_RELA` APS2 relocations, `pthread_mutex_t` 4B ABI warnings).
 - Live process memory inspection when `/proc/<pid>/mem` returns `EACCES` or `smaps` has 100+ GB sparse mappings.
-- Roblox `.rbxm` / `.rbxl` binary model inspection (`SIGN` Ed25519 chunks vs unsigned Luau bytecode).
+- Tagged `.rbxm` / `.rbxl` binary model inspection (`SIGN` Ed25519 chunks vs unsigned embedded bytecode).
 
 ## Workflow
 1. Triage ELF structure without false "packed" alerts:

@@ -647,6 +647,22 @@ def cmd_re(args):
     verb = args.re_verb
     path = args.path or args.value
 
+    if verb == "consts":
+        from ..core.re.consts import verify_header_consts
+        header = getattr(args, "header", None)
+        binary = args.value or args.path
+        if not header or not binary:
+            return _out(args, {"ok": False, "error": "usage: xtforge re consts <binary> --header <header.h>"},
+                        "error: usage: xtforge re consts <binary> --header <header.h>", code=2)
+        res = verify_header_consts(header, binary)
+        return _out(args, res, json.dumps(res, indent=2), code=0 if res.get("ok") else 1)
+
+    if verb == "stress":
+        from ..core.re.stress import run_stress_suite
+        size_mb = int(getattr(args, "size_mb", 5120) or 5120)
+        res = run_stress_suite(size_bytes=size_mb * 1024 * 1024, sparse=True, cleanup=True)
+        return _out(args, res, json.dumps(res, indent=2), code=0 if res.get("ok") else 1)
+
     # Handle 'pe' and 'annotate' subverb routing: e.g. xtforge re annotate rename <path>
     pe_subverb = "info"
     ann_subverb = "list"
@@ -743,6 +759,7 @@ def cmd_re(args):
     # 'demangle' takes symbols, not a path, so it also precedes the path guard.
     if verb == "demangle":
         from ..core.re import sysimage as _sysimage
+        from ..core.re import demangle as _demangle_mod
         symbols = [args.value] if args.value else []
         if args.path:
             symbols.append(args.path)
@@ -751,6 +768,18 @@ def cmd_re(args):
         if not symbols:
             res = {"ok": False, "error": "re demangle needs at least one symbol"}
             return _out(args, res, f"error: {res['error']}", code=2)
+        # File mode: if a single argument is an existing file, extract and demangle its symbols.
+        if len(symbols) == 1 and Path(symbols[0]).is_file():
+            limit = getattr(args, "limit", 200) or 200
+            if limit == 200:
+                limit = 20
+            res = _demangle_mod.demangle_file(symbols[0], limit=limit)
+            if res.get("ok"):
+                human = "\n".join(f"{r['mangled']} -> {r['demangled']}"
+                                  for r in res.get("symbols", []))
+            else:
+                human = f"error: {res.get('error') or res.get('status')}"
+            return _out(args, res, human, code=0 if res.get("ok") else 1)
         res = _sysimage.demangle(symbols)
         human = "\n".join(f"{row['symbol']} -> {row['demangled'] or '(not swift)'}"
                           for row in res.get("results", []))
@@ -1047,47 +1076,10 @@ def cmd_re(args):
             return _out(args, res, json.dumps(res, indent=2),
                         code=0 if res.get("ok") else 1)
         if verb == "pdb":
-            # A PDB only ever applies to a PE. A file whose format is unknown has no
-            # binary to match a symbol file against, so asking for its PDB is a usage
-            # error; a known non-PE binary (ELF, Mach-O) legitimately has none.
-            from ..core.re import sysimage
+            from ..core.re import pdb as _pdb
+            explicit = getattr(args, "pdb", None)
             try:
-                probe = sysimage.overview(path)
-                if isinstance(probe, dict) and probe.get("format") == "unknown":
-                    # A PDB handed to `re pdb` is the likely mistake: this verb takes the
-                    # PE binary and finds its symbol file. `pdb-types` reads a .pdb
-                    # directly, so say which is which instead of "not a binary format".
-                    try:
-                        with open(path, "rb") as handle:
-                            magic = handle.read(32)
-                    except OSError:
-                        magic = b""
-                    if magic.startswith(b"Microsoft C/C++ MSF 7.00"):
-                        res = {"ok": False,
-                               "error": ("this is a PDB symbol file, not a binary. "
-                                         "`re pdb-types " + str(path) + "` reads its types; "
-                                         "`re pdb <pe-binary>` finds the PDB for a PE"),
-                               "suggestion": "pdb-types"}
-                    else:
-                        res = {"ok": False,
-                               "error": f"not a binary format: {path}"}
-                    return _out(args, res, f"error: {res['error']}", code=1)
-                scanned = sysimage.functions(path, limit=1)
-                pdb = None
-                warnings = []
-                if scanned.get("ok"):
-                    for image in scanned.get("images") or []:
-                        if not isinstance(image, dict):
-                            continue
-                        warnings.extend(w for w in (image.get("warnings") or []) if w)
-                        if pdb is None and isinstance(image.get("pdb"), dict):
-                            pdb = image["pdb"]
-                    res = {"ok": True, "pdb": pdb,
-                           "matched": bool(pdb and pdb.get("matched")),
-                           "warnings": warnings}
-                else:
-                    res = {"ok": False,
-                           "error": scanned.get("error") or f"cannot analyse: {path}"}
+                res = _pdb.locate_pdb(path, explicit_pdb=explicit)
             except Exception as exc:
                 res = {"ok": False, "error": str(exc)}
             return _out(args, res, json.dumps(res, indent=2),

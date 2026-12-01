@@ -108,8 +108,11 @@ def call_ida_http(method: str, params: dict[str, Any] | None = None, *, timeout_
 
 def inspect_idb(path: str | Path) -> dict[str, Any]:
     """Inspect `.idb` / `.i64` database container metadata without running IDA."""
+    from .binview import BinaryView
+
     canon = guard.read_guard(path)
-    head = canon.read_bytes()[:64]
+    with BinaryView(canon, use_mmap=False) as bv:
+        head = bv.read_at(0, 64)
     magic = head[:4]
     is_idb = magic in (b"IDA0", b"IDA1", b"IDA2")
     bitness = 64 if canon.suffix.lower() == ".i64" or magic == b"IDA2" else 32

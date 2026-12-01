@@ -39,7 +39,13 @@ def functions(path: str, *, member: str | None = None, arch: str | None = None,
     options = ["--limit", str(limit)]
     if arch:
         options.extend(["--arch", arch])
-    return _run("functions", path, member, options)
+    result = _run("functions", path, member, options)
+    try:
+        from .naming import enrich_functions
+        result = enrich_functions(result, path)
+    except Exception:
+        pass
+    return result
 
 
 def disassemble(path: str, *, member: str | None = None, arch: str | None = None,
