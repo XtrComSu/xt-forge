@@ -688,7 +688,8 @@ def cmd_re(args):
             bm_address = getattr(args, "target", None)
     if verb == "pe":
         if args.value in ("info", "sections", "imports", "exports", "tls",
-                          "resources", "load-config", "certificates"):
+                          "resources", "load-config", "certificates",
+                          "rich", "delay-imports", "overlay"):
             pe_subverb = args.value
             extra = getattr(args, "extra", [])
             path = args.path or (extra[0] if extra else None)
@@ -1562,6 +1563,15 @@ def cmd_re(args):
                 res = {"ok": True, "path": str(path), **pe.load_config()}
             elif pe_subverb == "certificates":
                 res = {"ok": True, "path": str(path), **pe.certificates()}
+            elif pe_subverb == "rich":
+                from ..core.re import pe_extra
+                res = pe_extra.inspect_pe_rich(path)
+            elif pe_subverb == "delay-imports":
+                from ..core.re import pe_extra
+                res = pe_extra.inspect_pe_delay_imports(path)
+            elif pe_subverb == "overlay":
+                from ..core.re import pe_extra
+                res = pe_extra.inspect_pe_overlay(path)
             else:
                 return _out(args, {"ok": False, "error": f"unknown PE subverb: {pe_subverb}"},
                             f"error: unknown PE subverb {pe_subverb}", code=2)
@@ -1760,18 +1770,76 @@ def cmd_re(args):
                 res = rt.triage_binary(path)
             else:
                 res = rt.trace_binary(path, confirm=getattr(args, "confirm", None))
-        elif verb in ("deep-elf", "anchors", "slice", "live-probe", "rbxm"):
+        elif verb in ("deep-elf", "deep-macho", "deep", "codesign", "sigscan", "ipa", "anchors", "slice", "live-probe", "rbxm"):
             from ..core.re import sober_re
             if verb == "deep-elf":
                 res = sober_re.inspect_elf_deep(path)
+            elif verb == "deep-macho":
+                from ..core.re import macho_deep
+                res = macho_deep.inspect_macho_deep(path, arch=getattr(args, "arch", "") or "", limit=getattr(args, "limit", 50) or 50)
+            elif verb == "deep":
+                with open(path, "rb") as _fh:
+                    _m = _fh.read(4)
+                if _m == b"\x7fELF":
+                    res = sober_re.inspect_elf_deep(path)
+                elif _m[:2] == b"MZ":
+                    from ..core.re.pe import PEFile
+                    from ..core.re import pe_extra
+                    _pe = PEFile(path)
+                    res = {"ok": True, "path": str(path), **_pe.info(), "rich": pe_extra.inspect_pe_rich(path), "overlay": pe_extra.inspect_pe_overlay(path)}
+                else:
+                    from ..core.re import macho_deep
+                    res = macho_deep.inspect_macho_deep(path, arch=getattr(args, "arch", "") or "", limit=getattr(args, "limit", 50) or 50)
+            elif verb == "codesign":
+                from ..core.re import macho_deep
+                res = macho_deep.inspect_macho_codesign(path, arch=getattr(args, "arch", "") or "")
+            elif verb == "sigscan":
+                from ..core.re import macho_deep
+                pat = getattr(args, "pattern", None) or getattr(args, "target", None) or ""
+                if not pat:
+                    res = {"ok": False, "error": "usage: xtforge re sigscan <bin> --pattern <hex> [--mask <hex>] [--section <name>] [--unique]"}
+                else:
+                    res = macho_deep.sigscan_binary(
+                        path,
+                        pat,
+                        mask=getattr(args, "mask", None),
+                        section=getattr(args, "section", None),
+                        unique=bool(getattr(args, "unique", False)),
+                        limit=getattr(args, "limit", 100) or 100,
+                    )
+            elif verb == "ipa":
+                from ..core.re import ipa as _ipa
+                res = _ipa.inspect_ipa(path)
             elif verb == "anchors":
-                queries = [q for q in ([getattr(args, "target", None), getattr(args, "symbol", None)] + list(getattr(args, "extra", []))) if q]
-                res = sober_re.resolve_string_anchors(path, queries or ["bytecode"])
+                if getattr(args, "mask", None):
+                    from ..core.re import macho_deep
+                    pat = getattr(args, "pattern", None) or getattr(args, "target", None) or ""
+                    res = macho_deep.sigscan_binary(
+                        path,
+                        pat,
+                        mask=getattr(args, "mask", None),
+                        section=getattr(args, "section", None),
+                        unique=bool(getattr(args, "unique", False)),
+                    )
+                else:
+                    from urllib.parse import unquote
+                    raw_q = [getattr(args, "target", None), getattr(args, "symbol", None)] + list(getattr(args, "extra", []))
+                    queries = [unquote(q) for q in raw_q if q]
+                    res = sober_re.resolve_string_anchors(path, queries or ["bytecode"])
             elif verb == "slice":
                 addr = getattr(args, "start", None) or getattr(args, "rva", None) or getattr(args, "target", None) or "0x0"
                 res = sober_re.slice_disasm_window(path, addr)
             elif verb == "live-probe":
-                res = sober_re.probe_live_process(int(path))
+                if not str(path).isdigit():
+                    res = {"ok": False, "error": f"re live-probe expects a numeric PID, got: {path}"}
+                else:
+                    pid_val = int(path)
+                    offsets_file = getattr(args, "offsets", None)
+                    if offsets_file:
+                        base_val = getattr(args, "base", None) or 0
+                        res = sober_re.verify_live_offsets(pid_val, base_val, offsets_file)
+                    else:
+                        res = sober_re.probe_live_process(pid_val)
             else:
                 res = sober_re.inspect_rbxm_container(path)
         elif verb == "ida":
@@ -2990,6 +3058,8 @@ def cmd_re(args):
                                  f"{c['payload_size']:>6} bytes  {c['encoding']} "
                                  f"@0x{c['offset']:x}")
                 human = "\n".join(lines)
+        elif pe_subverb in ("rich", "delay-imports", "overlay"):
+            human = json.dumps(res, indent=2)
         elif pe_subverb == "resources":
             rows = res.get("entries", [])
             lines = [f"{res.get('count', 0)} resource(s): "
@@ -3210,7 +3280,7 @@ def cmd_re(args):
             if res.get("truncated"):
                 lines.append("  WARNING     capture is truncated")
             human = "\n".join(lines)
-    elif verb in ("annotate", "asar", "netcap", "apk", "dex", "decompile", "trace", "triage", "deep-elf", "anchors", "slice", "live-probe", "rbxm", "ida", "borer"):
+    elif verb in ("annotate", "asar", "netcap", "apk", "dex", "decompile", "trace", "triage", "deep-elf", "deep-macho", "deep", "codesign", "sigscan", "ipa", "anchors", "slice", "live-probe", "rbxm", "ida", "borer"):
         human = res.get("output") or res.get("script") or res.get("code") or res.get("pseudocode") or (
             f"{verb} ok={res.get('ok')} count={res.get('count', res.get('chunk_count', len(res.get('files', res.get('annotations', res.get('warnings', []))))))}"
         )

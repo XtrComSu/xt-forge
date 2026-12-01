@@ -290,7 +290,16 @@ def _add_prompt(sub) -> None:
 
 
 def _add_re(sub) -> None:
-    r = sub.add_parser("re", help="binary inspection, native RE analysis, and project scaffolding")
+    r = sub.add_parser(
+        "re",
+        help="binary inspection, native RE analysis, and project scaffolding",
+        description=(
+            "Format support — ELF64: info/sections/deep-elf/anchors/sigscan/live-probe; "
+            "Mach-O64: info/sections/strings/anchors/sigscan/codesign/deep-macho/xrefs-native/disasm-native; "
+            "PE: pe info/sections/imports/exports/tls/resources/load-config/certificates/rich/delay-imports/overlay/pdb/sigscan; "
+            "iOS: ipa; Cross-build: fn-match <binA> <binB>."
+        ),
+    )
     r.add_argument("re_verb", choices=["info", "overview", "functions", "xrefs-native", "dispatch-native", "disasm-native", "decompile-native", "needed", "sections", "symbols",
                                        "strings", "entropy", "pack",
                                        "ioc", "disasm", "graph",
@@ -312,7 +321,11 @@ def _add_re(sub) -> None:
                                        "keyed", "keyed-archive", "jvm", "maven",
                                        "nuget", "appbundle", "bundle",
                                        "bookmarks", "bulk",
-                                       "consts", "stress"])
+                                       "consts", "stress",
+                                       "codesign", "deep-macho", "deep", "sigscan", "ipa"])
+    r.add_argument("--mask", help="sigscan: hex mask (or use ?? wildcards in --pattern)")
+    r.add_argument("--unique", action="store_true", help="sigscan: require exactly 1 hit")
+    r.add_argument("--offsets", help="live-probe: JSON offsets file to verify against --base")
     r.add_argument("--header", help="consts: C/C++ header file with #define macros")
     r.add_argument("--size-mb", dest="size_mb", type=int, default=5120,
                    help="stress: synthetic CTF binary size in MiB (capped at 5120 MiB)")

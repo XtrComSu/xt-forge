@@ -147,6 +147,11 @@ def _re_inspect_args(args: dict[str, Any]) -> list[str]:
         "bulk": ("pattern",),
         "consts": ("header",),
         "stress": ("size_mb",),
+        "sigscan": ("pattern", "mask", "section", "unique"),
+        "codesign": ("arch",),
+        "deep-macho": ("arch", "limit"),
+        "deep": ("arch", "limit"),
+        "live-probe": ("base", "offsets"),
     }
     for key in options.get(verb, ()):
         command.extend(_opt(args, key))
@@ -629,7 +634,8 @@ TOOLS: list[dict[str, Any]] = [
             "overview", "functions", "xrefs-native", "dispatch-native",
             "disasm-native", "decompile-native", "info", "sections", "symbols",
             "pe_info", "pe_sections", "pe_imports", "pe_exports", "pe_tls",
-            "pe_resources", "pe_load-config", "pe_certificates", "ioc",
+            "pe_resources", "pe_load-config", "pe_certificates",
+            "pe_rich", "pe_delay-imports", "pe_overlay", "ioc",
             # Verbs added after this schema was first written. The dispatcher already
             # forwarded them, but a client reading the enum would never call them — the
             # schema, not the code, was the thing hiding the capability.
@@ -656,12 +662,14 @@ TOOLS: list[dict[str, Any]] = [
             "objc", "objc-classes", "objc-protocols", "nib", "interface-builder", "fuses", "electron-fuses", "deps", "vulns", "cve-scan", "remediate", "cve-info",
             "keyed", "keyed-archive", "jvm", "maven", "nuget",
             "bundle", "appbundle", "consts", "stress",
+            "codesign", "deep-macho", "deep", "sigscan", "ipa",
         ]},
          "limit": _INT, "member": _TEXT, "arch": _TEXT, "target": _TEXT,
          "bytes": _INT, "max_instructions": _INT, "max_functions": _INT, "flow": _BOOL,
          "pattern": _TEXT, "hex": _BOOL, "regex": _BOOL, "context": _INT,
          "ignore_case": _BOOL, "name": _TEXT, "comment": _TEXT,
          "header": _TEXT, "size_mb": _INT,
+         "mask": _TEXT, "section": _TEXT, "unique": _BOOL, "base": _TEXT, "offsets": _TEXT,
          "sub": {"type": "string",
                  "enum": ["list", "set", "unset", "next", "prev",
                           "artifact", "members", "boundaries",

@@ -306,12 +306,20 @@ def resolve_string_anchors(
     *,
     max_back_bytes: int = 16384,
 ) -> dict[str, Any]:
-    """Resolve stripped functions in huge (120+ MB) ELFs via string anchors -> RIP-relative LEA xrefs -> prologues."""
+    """Resolve stripped functions in huge (120+ MB) ELFs or Mach-O64 binaries via string anchors -> xrefs -> prologues."""
     canon = guard.read_guard(path)
     with open(canon, "rb") as f:
         hdr = f.read(64)
+    if len(hdr) >= 4 and (
+        struct.unpack_from("<I", hdr, 0)[0] == 0xFEEDFACF
+        or struct.unpack_from(">I", hdr, 0)[0] in (0xCAFEBABE, 0xBEBAFECA)
+    ):
+        from .macho_deep import resolve_macho_anchors
+        return resolve_macho_anchors(canon, anchors, max_back_bytes=max_back_bytes)
+    with open(canon, "rb") as f:
+        hdr = f.read(64)
         if len(hdr) < 64 or hdr[:4] != b"\x7fELF" or hdr[4] != 2:
-            return {"ok": False, "error": "not an ELF64 binary"}
+            return {"ok": False, "error": "not an ELF64 or Mach-O64 binary"}
         e_phoff, _e_shoff, _e_flags, _e_ehsize, e_phentsize, e_phnum = struct.unpack_from("<QQIHHH", hdr, 32)
         f.seek(e_phoff)
         ph_raw = f.read(e_phnum * e_phentsize)
@@ -626,6 +634,94 @@ def probe_live_process(pid: int) -> dict[str, Any]:
             "faults shared zero pages into RSS (118 GB scan on 7.6 GB host OOM-kills target). "
             "Always filter by smaps Rss > 0 and probe 4 KB for all-zeros before reading 1 MB blocks."
         ),
+    }
+
+
+def verify_live_offsets(
+    pid: int,
+    base_addr: int,
+    offsets_path: str | Path,
+) -> dict[str, Any]:
+    """Verify expected bytes at `base_addr + offset` in a live process via `process_vm_readv`."""
+    import json as _json
+
+    cfg_path = guard.read_guard(offsets_path)
+    raw_spec = _json.loads(cfg_path.read_text(encoding="utf-8"))
+    if isinstance(raw_spec, dict) and "offsets" in raw_spec and isinstance(raw_spec["offsets"], dict):
+        entries = raw_spec["offsets"]
+    elif isinstance(raw_spec, dict):
+        entries = raw_spec
+    else:
+        return {"ok": False, "error": "offsets.json must be a JSON object mapping name -> offset/spec"}
+
+    try:
+        libc = ctypes.CDLL("libc.so.6", use_errno=True)
+        libc.process_vm_readv.restype = ctypes.c_ssize_t
+    except Exception as exc:
+        return {"ok": False, "error": f"process_vm_readv unavailable: {exc}"}
+
+    results: list[dict[str, Any]] = []
+    passed = 0
+    failed = 0
+
+    for name, spec in entries.items():
+        if isinstance(spec, dict):
+            raw_off = spec.get("offset") or spec.get("rva") or spec.get("va") or 0
+            off_val = int(raw_off, 0) if isinstance(raw_off, str) else int(raw_off)
+            is_abs = bool(spec.get("absolute"))
+            exp_hex = str(spec.get("expected_hex") or spec.get("bytes") or "").replace(" ", "").lower()
+            nbytes = int(spec.get("size") or (len(exp_hex) // 2 if exp_hex else 8))
+        else:
+            off_val = int(spec, 0) if isinstance(spec, str) else int(spec)
+            is_abs = False
+            exp_hex = ""
+            nbytes = 8
+
+        target_va = off_val if is_abs else (base_addr + off_val)
+        nbytes = max(1, min(nbytes, 4096))
+        buf = (ctypes.c_char * nbytes)()
+        local_iov = _Iovec(ctypes.cast(buf, ctypes.c_void_p), nbytes)
+        remote_iov = _Iovec(ctypes.c_void_p(target_va), nbytes)
+        nread = libc.process_vm_readv(
+            ctypes.c_int(pid),
+            ctypes.byref(local_iov),
+            ctypes.c_ulong(1),
+            ctypes.byref(remote_iov),
+            ctypes.c_ulong(1),
+            ctypes.c_ulong(0),
+        )
+        if nread != nbytes:
+            errno_val = ctypes.get_errno()
+            failed += 1
+            results.append({
+                "name": name,
+                "va": hex(target_va),
+                "status": "FAIL",
+                "error": f"process_vm_readv errno={errno_val} ({os.strerror(errno_val)})",
+            })
+            continue
+
+        actual_hex = bytes(buf).hex()
+        match = (actual_hex.startswith(exp_hex)) if exp_hex else True
+        if match:
+            passed += 1
+        else:
+            failed += 1
+        results.append({
+            "name": name,
+            "va": hex(target_va),
+            "status": "PASS" if match else "FAIL",
+            "actual_hex": actual_hex,
+            "expected_hex": exp_hex or None,
+        })
+
+    return {
+        "ok": failed == 0,
+        "pid": pid,
+        "base": hex(base_addr),
+        "passed": passed,
+        "failed": failed,
+        "results": results,
     }
 
 
