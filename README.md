@@ -5,23 +5,24 @@
   </a>
   <h1>xt-forge</h1>
   <p>
-    <strong>Local workbench for multi-GB reverse engineering, AST call-graph auditing, keyless CVE intel, and sub-1KB MCP routing.</strong>
+    <strong>Local workbench for multi-GB reverse engineering, AST call-graph auditing, keyless CVE checks, and sub-1KB MCP routing.</strong>
   </p>
   <p>
     Built in <strong>Rust</strong>, <strong>Go</strong>, and zero-dependency <strong>Python 3.11+</strong> by <a href="https://xtrcom.xyz">XtrComSu</a>.
   </p>
   <p>
-    <a href="https://github.com/XtrComSu/xt-forge/releases"><img src="docs/assets/badges/badge-release.svg" alt="v0.4.8-Damascus" /></a>
+    <a href="https://github.com/XtrComSu/xt-forge/releases"><img src="docs/assets/badges/badge-release.svg" alt="v0.5.0-Stratos" /></a>
     <a href="#benchmarks"><img src="docs/assets/badges/badge-rea.svg" alt="93.3% Standalone Pass Rate" /></a>
     <img src="docs/assets/badges/badge-engines.svg" alt="Rust + Go + Python 3.11+" />
     <a href="#mcp-gateway"><img src="docs/assets/badges/badge-schema.svg" alt="1.35 KB MCP Schema" /></a>
-    <a href="docs/SKILLS.md"><img src="docs/assets/badges/badge-skills.svg" alt="24 XTF-* Skills" /></a>
+    <a href="docs/SKILLS.md"><img src="docs/assets/badges/badge-skills.svg" alt="30 XTF-* Workflows" /></a>
     <a href="LICENSE"><img src="docs/assets/badges/badge-license.svg" alt="MIT License" /></a>
   </p>
   <p>
     <a href="#quickstart">Quickstart</a> ·
     <a href="#capabilities">Capabilities</a> ·
     <a href="#architecture">Architecture</a> ·
+    <a href="#xt-forge-3d-engine">XT-Forge-3D</a> ·
     <a href="#benchmarks">Benchmarks</a> ·
     <a href="#mcp-gateway">MCP Gateway</a> ·
     <a href="docs/GUIDE.md">Documentation</a>
@@ -49,7 +50,7 @@
 
 ## Quickstart
 
-Install `xt-forge` locally with a single command. Both installers verify the runtime and binaries before modifying `PATH`.
+Install `xt-forge` locally with one command. Both installers verify the runtime and native binaries before updating `PATH`.
 
 ### Linux & macOS
 
@@ -74,7 +75,7 @@ xt-forge version
 
 ## Architecture
 
-`xt-forge` pairs a zero-dependency Python 3.11+ orchestration layer with compiled **Rust** (`xtforge-native`) and **Go** (`xtforge-hub`) engines—plus lazy bridges to **IDA Pro** (`ida-pro-mcp`, `idalib`, `idat64`), **Ghidra**, **Borer**, **rizin**, and **GDB/LLDB**.
+`xt-forge` pairs a zero-dependency Python 3.11+ orchestration layer with compiled **Rust** (`xtforge-native`) and **Go** (`xtforge-hub`) engines, plus lazy bridges to **IDA Pro** (`ida-pro-mcp`, `idalib`, `idat64`), **Ghidra**, **Borer**, **rizin**, and **GDB/LLDB**.
 
 <p align="center">
   <img src="docs/assets/architecture-stack.svg" alt="xt-forge Three-Layer Architecture" width="100%" />
@@ -86,7 +87,7 @@ See [Architecture: Rust & Go Engines](docs/ARCHITECTURE-RUST-GO.md) for binary l
 
 ## Reverse Engineering & Multi-GB Scale
 
-Traditional RE tools load entire binaries into memory or freeze on stripped 100+ MB and multi-GB images. `xt-forge` uses a 64-bit streaming `BinaryView` (`mmap` + `os.pread` with Linux `SEEK_DATA`/`SEEK_HOLE` sparse skipping) so inspections stay fast and memory-bounded past 4 GiB.
+Standard RE tools load entire binaries into memory or stall on stripped 100+ MB and multi-GB images. `xt-forge` uses a 64-bit streaming `BinaryView` (`mmap` and `os.pread` with Linux `SEEK_DATA`/`SEEK_HOLE` sparse skipping) so inspections stay fast and memory-bounded past 4 GiB.
 
 <p align="center">
   <img src="docs/assets/multigb-streaming-chart.svg" alt="Multi-GB BinaryView Streaming RSS vs Path.read_bytes()" width="100%" />
@@ -98,8 +99,8 @@ Traditional RE tools load entire binaries into memory or freeze on stripped 100+
 
 | Command | Purpose |
 | --- | --- |
-| `xt-forge re overview <bin> --json` | Format, architecture, mitigations, and section/segment summary |
-| `xt-forge re deep-elf <bin> --json` | Parse sectionless (`e_shnum == 0`) and Android Bionic `APS2` ELFs without false "packed" alerts |
+| `xt-forge re overview <bin> --json` | Format, architecture, mitigations, and section summary |
+| `xt-forge re deep-elf <bin> --json` | Parse sectionless (`e_shnum == 0`) and Android Bionic `APS2` ELFs without false packed alerts |
 | `xt-forge re anchors <bin> --target <str>` | Stream RIP-relative `lea` string anchors directly to enclosing function prologues |
 | `xt-forge re slice <bin> --start <va>` | O(1) windowed disassembly with inline `.rodata` string resolution |
 | `xt-forge re consts <bin> --header <h>` | Verify C/C++ `#define` offsets against mapped segments and catch `IMAGE_BASE + VMA` double-basing |
@@ -119,12 +120,25 @@ Replace multi-turn `grep` and manual file-reading loops with import-resolved AST
   <img src="docs/assets/code-cve-workflow.gif" alt="AST Call-Graph & Keyless CVE Remediation" width="100%" />
 </p>
 
-| Workflow | Key Commands | What It Returns |
+| Workflow | Key Commands | Output |
 | --- | --- | --- |
 | **Call-Graph & Context** | `code graph <sym> .`, `code callers <sym> .`, `route context . --query <q>` | Definition, import-resolved production callers (excluding test/doc decoys), and token-budgeted windows |
 | **AST Defect Audit** | `code audit <path> --json` | Duplicate joins, `<` vs `<=` boundary bugs, stale caches, floor-division truncation, and mutable defaults |
 | **Runtime Dispatch Trace** | `code trace <entry> . --json` | Active execution path across `__init__.py` re-exports, shadowed symbols, and config dispatch tables |
 | **Keyless CVE & Patching** | `re deps .`, `re vulns .`, `re cve-info <id>`, `re remediate . --write` | Resolved versions, OSV advisories, EPSS/KEV status, and guarded manifest edits with `.xtbak` rollback |
+
+---
+
+## XT-Forge-3D Engine
+
+`xt-forge-3d` is a standalone polyglot (Go, Rust, and Python) 3D engineering workbench built alongside `xt-forge`. It replaces open-loop 3D generation with a deterministic DAG pipeline backed by real-world measurement anchors, geometric invariant gates, and headless studio rendering.
+
+- **Go DAG Mux (`go-dag-mux`):** Streamable stdio MCP server with YAML workflow hot-reload, stage-level tool masking, atomic `config/note.md` state updates, and a `/dev/shm/3d-bus/` snapshot bus with SHA-256 rollback.
+- **Measurement Database (`world-dims-db`):** SQLite and Tantivy index seeded with 100+ millimeter anchors (electronics ports, packaging, ISO M2 to M16 fasteners, and ANSUR II anthropometrics).
+- **Geometry & Similarity Gate (`rust-geo-gate`):** Checks `.glb` and `.stl` watertightness, AABB extents, signed volume, triangle/size budgets, `ΔZ` / `Δθ` / `IoU` residual diffs, and per-part bilateral symmetry (`similarity_gate`).
+- **5-Pass & Studio PBR Renderer (`rust-wire-raster` + `photocraft-headless`):** Renders 5-pass diagnostic contact sheets, 2x supersampled 3D perspective studio PBR passes with cast ground shadows, and `1:1` / `4:5` / `16:9` WebP packshots.
+
+See [XT-Forge-3D Engine Guide](docs/XT-FORGE-3D.md) and the [XTF-3DEngine Skill](skills/advanced/XTF-3DEngine/SKILL.md).
 
 ---
 
@@ -147,10 +161,10 @@ Mounting large MCP servers directly into an agent harness consumes tens of thous
 }
 ```
 
-- **`xt_discover`** — Ranked search across local `xt-forge` tools and connected upstream MCP servers.
-- **`xt_schema`** — Fetch full JSON-RPC input schemas on demand with zero upfront prompt bloat.
-- **`xt_call`** — Execute tools with crash-safe idempotency journaling (`$XT_HOME/call_journal.json`).
-- **`xt_batch`** — Run multiple read-only calls concurrently in a single turn.
+- **`xt_discover`**: Ranked search across local `xt-forge` tools and connected upstream MCP servers.
+- **`xt_schema`**: Fetch full JSON-RPC input schemas on demand with zero upfront prompt bloat.
+- **`xt_call`**: Execute tools with crash-safe idempotency journaling (`$XT_HOME/call_journal.json`).
+- **`xt_batch`**: Run multiple read-only calls concurrently in a single turn.
 
 Connect external MCP servers with SHA-256 trust pinning:
 
@@ -190,8 +204,9 @@ Full methodology and raw numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) · [b
 
 - [CLI & Workflows Guide](docs/GUIDE.md)
 - [Reverse Engineering Workbench](docs/RE-WORKBENCH.md)
+- [XT-Forge-3D Engine Guide](docs/XT-FORGE-3D.md)
 - [CVE & Supply-Chain Tooling](docs/CVE-AND-REVERSE-ENGINEERING.md)
-- [24 `XTF-*` Skills Reference](docs/SKILLS.md)
+- [30 `XTF-*` Skills Reference](docs/SKILLS.md)
 - [MCP Gateway & Steering](docs/MCP-GATEWAY-AND-STEERING.md)
 - [Changelog](CHANGELOG.md)
 

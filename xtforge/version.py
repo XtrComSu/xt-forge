@@ -3,7 +3,7 @@
 VERSION file at project root is the single source of truth:
     name=xt-forge
     version=0.3.0
-    codename=Damascus
+    codename=Stratos
 """
 from __future__ import annotations
 

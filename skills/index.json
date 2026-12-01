@@ -1,5 +1,5 @@
 {
-  "version": "0.4.3",
+  "version": "0.5.0",
   "prefix": "XTF-",
   "tiers": ["simple", "complex", "advanced"],
   "skills": [
@@ -11,6 +11,7 @@
     {"name": "XTF-SecretScan", "tier": "simple", "summary": "Pre-share secret scanning and prompt-injection checks", "path": "skills/simple/XTF-SecretScan/SKILL.md"},
     {"name": "XTF-LogCompress", "tier": "simple", "summary": "Lossless L0-L3 log compression preserving error traces", "path": "skills/simple/XTF-LogCompress/SKILL.md"},
     {"name": "XTF-CVELookup", "tier": "simple", "summary": "Keyless CVE, CVSS, EPSS, and CISA KEV vulnerability triage", "path": "skills/simple/XTF-CVELookup/SKILL.md"},
+    {"name": "XTF-PDBDemangle", "tier": "simple", "summary": "PE CodeView RSDS PDB matching and Rust/C++ symbol demangling", "path": "skills/simple/XTF-PDBDemangle/SKILL.md"},
 
     {"name": "XTF-BinaryTriage", "tier": "complex", "summary": "One-shot ELF/PE triage (info, checksec, sections, RTTI, strings, functions)", "path": "skills/complex/XTF-BinaryTriage/SKILL.md"},
     {"name": "XTF-BinaryDiff", "tier": "complex", "summary": "Normalized instruction diffing, stripped-function pseudocode, .rodata annotations, and immediate/reciprocal math decoding", "path": "skills/complex/XTF-BinaryDiff/SKILL.md"},
@@ -21,6 +22,8 @@
     {"name": "XTF-BinaryPatch", "tier": "complex", "summary": "Structural binary diffing and confirm-token guarded patching", "path": "skills/complex/XTF-BinaryPatch/SKILL.md"},
     {"name": "XTF-Unpack", "tier": "complex", "summary": "Pure-Go Electron ASAR unpacking, Android APK, and HAR/SAZ triage", "path": "skills/complex/XTF-Unpack/SKILL.md"},
     {"name": "XTF-DeepResearch", "tier": "complex", "summary": "Concurrent research across memory, call graphs, code, and CVEs", "path": "skills/complex/XTF-DeepResearch/SKILL.md"},
+    {"name": "XTF-3DSimilarity", "tier": "complex", "summary": "Per-part structural similarity, bilateral symmetry, and watertightness gates", "path": "skills/complex/XTF-3DSimilarity/SKILL.md"},
+    {"name": "XTF-MultiGBBinary", "tier": "complex", "summary": "64-bit BinaryView streaming, re consts double-base checks, and 5 GiB stress tests", "path": "skills/complex/XTF-MultiGBBinary/SKILL.md"},
 
     {"name": "XTF-Decompile", "tier": "advanced", "summary": "XOR/stack string decoding, multi-target decompile, and safe tracing", "path": "skills/advanced/XTF-Decompile/SKILL.md"},
     {"name": "XTF-SoberRE", "tier": "advanced", "summary": "100+ MB stripped ELFs, sectionless e_shnum=0, Bionic APS2, .rbxm, and process_vm_readv", "path": "skills/advanced/XTF-SoberRE/SKILL.md"},
@@ -30,6 +33,7 @@
     {"name": "XTF-BugFix", "tier": "advanced", "summary": "Cross-module bug localization with scope checks and proof gates", "path": "skills/advanced/XTF-BugFix/SKILL.md"},
     {"name": "XTF-CrashTriage", "tier": "advanced", "summary": "Crash minidump postmortems and severity-ranked recon reporting", "path": "skills/advanced/XTF-CrashTriage/SKILL.md"},
     {"name": "XTF-GoalLoop", "tier": "advanced", "summary": "Bounded goal loops, recurring daemons, and verification gates", "path": "skills/advanced/XTF-GoalLoop/SKILL.md"},
-    {"name": "XTF-MemoryEval", "tier": "advanced", "summary": "Durable memory linking, taste calibration, and eval delta tracking", "path": "skills/advanced/XTF-MemoryEval/SKILL.md"}
+    {"name": "XTF-MemoryEval", "tier": "advanced", "summary": "Durable memory linking, taste calibration, and eval delta tracking", "path": "skills/advanced/XTF-MemoryEval/SKILL.md"},
+    {"name": "XTF-3DEngine", "tier": "advanced", "summary": "Polyglot Go + Rust + Python 3D workbench over /dev/shm/3d-bus", "path": "skills/advanced/XTF-3DEngine/SKILL.md"}
   ]
 }

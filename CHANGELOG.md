@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0-Stratos - 2026-12-01
+
+### Added
+
+- **Streaming `BinaryView` (`xtforge/core/re/binview.py`):** 64-bit `mmap` and `os.pread` reader with Linux `SEEK_DATA`/`SEEK_HOLE` sparse zero-page skipping and disk/RAM preflight guards.
+- **Constant Verification (`re consts`):** Parses C/C++ `#define` headers against mapped ELF64/Mach-O64 segments to catch `IMAGE_BASE + VMA` double-basing bugs.
+- **5 GiB Stress Self-Test (`re stress`):** Generates sparse 64-bit ELF64 fixtures past 4 GiB and verifies bounded RSS, anchor discovery, and constant checks.
+- **CodeView PDB & Symbol Demangling (`re pdb`, `re demangle`):** Fixed 28-byte `IMAGE_DEBUG_DIRECTORY` `RSDS` struct unpacking and added Rust v0, legacy Rust, and C++ Itanium demangling.
+- **Disk Space Health Probe (`doctor`):** Added `disk` check to `xt-forge doctor` and updated MCP parity for `consts` and `stress`.
+- **XT-Forge-3D Engine (`docs/XT-FORGE-3D.md`):** Documented the standalone polyglot Go/Rust/Python 3D workbench (`go-dag-mux`, `/dev/shm/3d-bus/`, `world-dims-db`, `rust-geo-gate` with per-part `similarity_gate`, `rust-wire-raster`, and `photocraft-headless`).
+- **4 New `XTF-*` Skills (30 total):** Added `XTF-3DEngine`, `XTF-3DSimilarity`, `XTF-MultiGBBinary`, and `XTF-PDBDemangle`.
+
 ## 0.4.8 - 2026-11-24
 
 ### Added
