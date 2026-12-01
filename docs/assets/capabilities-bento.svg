@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="420" viewBox="0 0 1040 420" role="img" aria-labelledby="title">
+<title id="title">XT-Forge Core Capabilities</title>
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#0b0d13"/>
+    <stop offset="100%" stop-color="#090b10"/>
+  </linearGradient>
+  <linearGradient id="topGlow" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#ff4d5a" stop-opacity="0.85"/>
+    <stop offset="50%" stop-color="#60a5fa" stop-opacity="0.75"/>
+    <stop offset="100%" stop-color="#34d399" stop-opacity="0.75"/>
+  </linearGradient>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 z" fill="#58627a"/>
+  </marker>
+</defs>
+<rect width="1040" height="420" rx="18" fill="url(#bgGrad)" stroke="#1f2533"/>
+<rect x="24" y="1" width="992" height="2" rx="1" fill="url(#topGlow)"/>
+<g font-family="Inter, system-ui, -apple-system, sans-serif">
+<text x="36" y="42" fill="#edf1f7" font-size="18" font-weight="700">Core Capabilities</text>
+<text x="36" y="64" fill="#8b95ab" font-size="13">Four integrated toolchains designed for deterministic, token-bounded workflows</text>
+<rect x="36" y="86" width="472" height="144" rx="14" fill="#11141c" stroke="#1f2533"/>
+<text x="58" y="114" fill="#ff4d5a" font-size="11" font-weight="700" letter-spacing="0.9">01 · NATIVE &amp; MULTI-GB RE</text>
+<text x="58" y="138" fill="#edf1f7" font-size="16" font-weight="700">Binary Analysis &amp; Diffing</text>
+<text x="58" y="162" fill="#8b95ab" font-size="12">64-bit BinaryView streams 5+ GiB images without OOM.</text>
+<text x="58" y="179" fill="#8b95ab" font-size="12">Windowed disasm, anchor xrefs, and constant checks.</text>
+<rect x="58" y="194" width="428" height="24" rx="6" fill="#08090d" stroke="#1a202e"/>
+<text x="68" y="210" fill="#ff4d5a" font-family="JetBrains Mono, monospace" font-size="11">re overview · re anchors · re slice · re consts · re diff</text>
+<rect x="532" y="86" width="472" height="144" rx="14" fill="#11141c" stroke="#1f2533"/>
+<text x="554" y="114" fill="#60a5fa" font-size="11" font-weight="700" letter-spacing="0.9">02 · SOURCE INTELLIGENCE</text>
+<text x="554" y="138" fill="#edf1f7" font-size="16" font-weight="700">AST Call-Graphs &amp; Auditing</text>
+<text x="554" y="162" fill="#8b95ab" font-size="12">Replace multi-turn grep loops with import-resolved</text>
+<text x="554" y="179" fill="#8b95ab" font-size="12">callers, dispatch-table tracing, and AST bug audits.</text>
+<rect x="554" y="194" width="428" height="24" rx="6" fill="#08090d" stroke="#1a202e"/>
+<text x="564" y="210" fill="#60a5fa" font-family="JetBrains Mono, monospace" font-size="11">code graph · code callers · code trace · code audit</text>
+<rect x="36" y="248" width="472" height="144" rx="14" fill="#11141c" stroke="#1f2533"/>
+<text x="58" y="276" fill="#34d399" font-size="11" font-weight="700" letter-spacing="0.9">03 · SUPPLY CHAIN</text>
+<text x="58" y="300" fill="#edf1f7" font-size="16" font-weight="700">Keyless CVE &amp; Remediation</text>
+<text x="58" y="324" fill="#8b95ab" font-size="12">Resolve lockfiles, query OSV advisories with zero API</text>
+<text x="58" y="341" fill="#8b95ab" font-size="12">keys, and apply guarded bumps with .xtbak rollback.</text>
+<rect x="58" y="356" width="428" height="24" rx="6" fill="#08090d" stroke="#1a202e"/>
+<text x="68" y="372" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="11">re deps · re vulns · re cve-info · re remediate</text>
+<rect x="532" y="248" width="472" height="144" rx="14" fill="#11141c" stroke="#1f2533"/>
+<text x="554" y="276" fill="#a78bfa" font-size="11" font-weight="700" letter-spacing="0.9">04 · AGENT GATEWAY</text>
+<text x="554" y="300" fill="#edf1f7" font-size="16" font-weight="700">Sub-1KB MCP Routing</text>
+<text x="554" y="324" fill="#8b95ab" font-size="12">Compress 200+ tool schemas into 4 primitives (1,384 B).</text>
+<text x="554" y="341" fill="#8b95ab" font-size="12">Trust-pin upstreams and recover dropped calls.</text>
+<rect x="554" y="356" width="428" height="24" rx="6" fill="#08090d" stroke="#1a202e"/>
+<text x="564" y="372" fill="#a78bfa" font-family="JetBrains Mono, monospace" font-size="11">xt-forge --meta · mcp connect · xt_discover · xt_batch</text>
+</g>
+</svg>
