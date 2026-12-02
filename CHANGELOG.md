@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2-Stratos - 2026-12-03
+
+### Added
+
+- **Embedded `xt-forge-3d` Engine & `xtforge 3d` CLI:** Included the polyglot Go/Rust/Python 3D engine under `engines/xt-forge-3d/` and exposed `xtforge 3d {status,workflows,dims,build,gate,similarity,render,compose,mcp}` plus `engine_3d` in the Go `--meta` hub.
+- **Mach-O64 Deep RE (`re anchors`, `re codesign`, `re deep-macho`, `re deep`):** Added Mach-O64 / Fat Mach-O support to `re anchors`, `LC_CODE_SIGNATURE` SuperBlob/CodeDirectory/entitlements parsing (`re codesign`), and `LC_FUNCTION_STARTS` + `__TEXT,__unwind_info` inspection (`re deep-macho`).
+- **iOS `.ipa` Analyzer (`re ipa`):** Extracts `Info.plist`, CMS-wrapped `embedded.mobileprovision`, Frameworks/PlugIns, FairPlay `cryptid`, and main Mach-O hardening/codesign details.
+- **Cross-Format Masked Signature Scan (`re sigscan`):** Streams Mach-O64, ELF64, and PE executable sections with `??` wildcards or `--mask` and `--unique`.
+- **Windows PE & Live Probe Additions:** Added `re pe rich` (XOR-keyed Rich Header), `re pe delay-imports`, `re pe overlay`, and `re live-probe <pid> --base <addr> --offsets <offsets.json>` with strict numeric-PID validation.
+
 ## 0.5.0-Stratos - 2026-12-01
 
 ### Added

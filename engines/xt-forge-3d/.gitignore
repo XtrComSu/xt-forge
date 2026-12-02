@@ -1,0 +1,11 @@
+target/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.db
+*.db-shm
+*.db-wal
+bin/
+/dev/shm/
+.DS_Store

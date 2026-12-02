@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "xt-forge-3d": {
+      "type": "local",
+      "command": [
+        "/home/xtrcom/projects/xt-forge-3d/bin/go-dag-mux",
+        "--workflows",
+        "/home/xtrcom/projects/xt-forge-3d/config/workflows",
+        "--stdio"
+      ],
+      "enabled": true
+    }
+  }
+}

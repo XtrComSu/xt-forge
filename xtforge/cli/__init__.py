@@ -775,6 +775,29 @@ def _add_skills(sub) -> None:
     sk.set_defaults(func=cmd_skills)
 
 
+def _add_3d(sub) -> None:
+    from .engine3d_cmd import cmd_3d
+    d = sub.add_parser("3d", help="XT-Forge-3D polyglot 3D engine (dims, build, gate, similarity, render, compose, mcp)")
+    d.add_argument("three_d_verb", choices=["status", "workflows", "dims", "build", "gate", "similarity", "render", "compose", "mcp"])
+    d.add_argument("value", nargs="?", default=None, help="mesh/manifest/beauty path, preset, or dims query")
+    d.add_argument("--action", default="search", choices=["search", "lookup", "seed"], help="dims: operation")
+    d.add_argument("--query", help="dims: search query")
+    d.add_argument("--limit", type=int, default=10)
+    d.add_argument("--preset", help="build: preset name (e.g. su57_felon, su27_skm)")
+    d.add_argument("--out", help="build/render/compose: output path or directory")
+    d.add_argument("--width-mm", dest="width_mm", type=float, default=64.0)
+    d.add_argument("--depth-mm", dest="depth_mm", type=float, default=118.0)
+    d.add_argument("--height-mm", dest="height_mm", type=float, default=41.0)
+    d.add_argument("--scale-to-mm", dest="scale_to_mm", type=float, default=1000.0)
+    d.add_argument("--watertight", action="store_true", help="gate: require watertight mesh")
+    d.add_argument("--max-tris", dest="max_tris", type=int, default=None)
+    d.add_argument("--min-score", dest="min_score", type=float, default=0.90)
+    d.add_argument("--studio-pbr", dest="studio_pbr", action="store_true", help="render: 2x SSAA 3D studio PBR pass")
+    d.add_argument("--size", type=int, default=1024, help="render: studio PBR output size")
+    d.add_argument("--lut", default="commercial", choices=["commercial", "agx", "filmic"])
+    d.set_defaults(func=cmd_3d)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog=app_name())
     p.add_argument("-V", "--version", action="version", version=f"{app_name()} {version_str()}")
@@ -802,6 +825,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_code(sub)
     _add_prompt(sub)
     _add_re(sub)
+    _add_3d(sub)
     _add_docs(sub)
     _add_test(sub)
     _add_intel(sub)

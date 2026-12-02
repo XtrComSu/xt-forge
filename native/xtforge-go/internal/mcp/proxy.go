@@ -87,6 +87,7 @@ func FullCatalog() []CatalogEntry {
 		{Name: "re_asar", Noun: "re", Verb: "asar", Category: "re", Description: "List or extract Electron ASAR archives and JS source maps.", ArgsHint: `{"argv":["re","asar","/path/to/app.asar"]}`, Tags: []string{"asar", "electron", "js"}},
 		{Name: "re_netcap", Noun: "re", Verb: "netcap", Category: "re", Description: "Summarize endpoints and masked auth headers from HAR/SAZ captures.", ArgsHint: `{"argv":["re","netcap","/path/to/capture.har"]}`, Tags: []string{"har", "saz", "network"}},
 		{Name: "re_trace", Noun: "re", Verb: "trace", Category: "re", Description: "Run capability-scoped dynamic tracing via Frida, gdb, or lldb.", ArgsHint: `{"argv":["re","trace","/path/to/bin","--preset","api_trace"]}`, Mutating: true, Tags: []string{"frida", "trace", "dynamic"}},
+		{Name: "engine_3d", Noun: "3d", Verb: "status", Category: "3d", Description: "XT-Forge-3D polyglot 3D engine (status, dims, build, gate, similarity, render, compose, workflows).", ArgsHint: `{"argv":["3d","status"]}`, Tags: []string{"3d", "cad", "glb", "stl", "pbr", "similarity"}},
 
 		// Code Intelligence & LSP
 		{Name: "code_symbols", Noun: "code", Verb: "symbols", Category: "code", Description: "Extract AST symbols and signatures from a source file or directory.", ArgsHint: `{"argv":["code","symbols","."]}`, Tags: []string{"ast", "symbols", "outline"}},

@@ -11,7 +11,7 @@
     Built in <strong>Rust</strong>, <strong>Go</strong>, and zero-dependency <strong>Python 3.11+</strong> by <a href="https://xtrcom.xyz">XtrComSu</a>.
   </p>
   <p>
-    <a href="https://github.com/XtrComSu/xt-forge/releases"><img src="docs/assets/badges/badge-release.svg" alt="v0.5.0-Stratos" /></a>
+    <a href="https://github.com/XtrComSu/xt-forge/releases"><img src="docs/assets/badges/badge-release.svg" alt="v0.5.2-Stratos" /></a>
     <a href="#benchmarks"><img src="docs/assets/badges/badge-rea.svg" alt="93.3% Standalone Pass Rate" /></a>
     <img src="docs/assets/badges/badge-engines.svg" alt="Rust + Go + Python 3.11+" />
     <a href="#mcp-gateway"><img src="docs/assets/badges/badge-schema.svg" alt="1.35 KB MCP Schema" /></a>
@@ -131,7 +131,7 @@ Replace multi-turn `grep` and manual file-reading loops with import-resolved AST
 
 ## XT-Forge-3D Engine
 
-`xt-forge-3d` is a standalone polyglot (Go, Rust, and Python) 3D engineering workbench built alongside `xt-forge`. It replaces open-loop 3D generation with a deterministic DAG pipeline backed by real-world measurement anchors, geometric invariant gates, and headless studio rendering.
+`xt-forge` embeds the polyglot (Go, Rust, and Python) **XT-Forge-3D Engine** under [`engines/xt-forge-3d`](engines/xt-forge-3d/README.md) and exposes it via `xt-forge 3d` (`status`, `dims`, `build`, `gate`, `similarity`, `render`, `compose`, `workflows`, `mcp`). It replaces open-loop 3D generation with a deterministic DAG pipeline backed by real-world measurement anchors, geometric invariant gates, and headless studio rendering.
 
 - **Go DAG Mux (`go-dag-mux`):** Streamable stdio MCP server with YAML workflow hot-reload, stage-level tool masking, atomic `config/note.md` state updates, and a `/dev/shm/3d-bus/` snapshot bus with SHA-256 rollback.
 - **Measurement Database (`world-dims-db`):** SQLite and Tantivy index seeded with 100+ millimeter anchors (electronics ports, packaging, ISO M2 to M16 fasteners, and ANSUR II anthropometrics).

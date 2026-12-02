@@ -313,7 +313,7 @@ def _render_terminal_player(
             if icon:
                 img.paste(icon, (32, 28), icon)
             draw.text((66, 31), "xt-forge", font=f_title, fill=PALETTE["text"])
-            draw.text((138, 33), "v0.5.0", font=f_small, fill=PALETTE["muted"])
+            draw.text((138, 33), "v0.5.2", font=f_small, fill=PALETTE["muted"])
 
             # Tabs
             tx = 230
@@ -389,7 +389,7 @@ def build_comfy_banner_svg() -> str:
         '<circle cx="24" cy="20" r="5" fill="#ff5f56"/>',
         '<circle cx="42" cy="20" r="5" fill="#ffbd2e"/>',
         '<circle cx="60" cy="20" r="5" fill="#27c93f"/>',
-        '<text x="84" y="24" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="11">xt-forge · workbench · v0.5.0-Stratos</text>',
+        '<text x="84" y="24" fill="#8b95ab" font-family="JetBrains Mono, monospace" font-size="11">xt-forge · workbench · v0.5.2-Stratos</text>',
         '<rect x="900" y="10" width="118" height="20" rx="10" fill="#161a24" stroke="#262d3f"/>',
         '<circle cx="914" cy="20" r="3.5" fill="#34d399"/>',
         '<text x="924" y="24" fill="#edf1f7" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">RUST + GO READY</text>',

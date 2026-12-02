@@ -1,0 +1,46 @@
+name: DAG_B_IMAGE_TO_PRODUCT
+description: Image-to-product replicas with parallel CAD B-Rep shell and Blender PBR surfacing.
+coordinate_frame: Y_UP_METERS
+nodes:
+  - id: vision_anchor
+    worker: cv-depth-pnp
+    allowed_tools: [cv_depth_pnp, dims_lookup]
+    outputs: [depth_exr, normal_exr, delight_png, scale_json]
+  - id: cad_shell
+    worker: cad-precision
+    allowed_tools: [cad_build, dims_lookup]
+    inputs: [scale_json]
+    outputs: [shell_glb, shell_step]
+  - id: blender_pbr
+    worker: blender-headless
+    allowed_tools: [blender_pbr, blender_uv]
+    inputs: [delight_png, scale_json]
+    outputs: [pbr_glb]
+  - id: merge_and_gate
+    worker: rust-geo-gate
+    allowed_tools: [geo_gate, wire_raster]
+    inputs: [shell_glb, pbr_glb, depth_exr, normal_exr]
+    gates:
+      max_delta_mm: 0.5
+      min_iou: 0.90
+      require_watertight: true
+    on_fail: rollback_to_prev_snap
+  - id: studio_render
+    worker: blender-headless
+    allowed_tools: [blender_cycles]
+    inputs: [shell_glb]
+    outputs: [studio_exr]
+  - id: packshots
+    worker: photocraft-headless
+    allowed_tools: [photocraft_compose]
+    inputs: [studio_exr]
+    outputs: [packshot_webp]
+parallel_groups:
+  - [cad_shell, blender_pbr]
+edges:
+  - [vision_anchor, cad_shell]
+  - [vision_anchor, blender_pbr]
+  - [cad_shell, merge_and_gate]
+  - [blender_pbr, merge_and_gate]
+  - [merge_and_gate, studio_render]
+  - [studio_render, packshots]

@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/world-dims-db",
+    "crates/rust-geo-gate",
+    "crates/rust-wire-raster",
+    "forks/photocraft-headless",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"

@@ -1,0 +1,31 @@
+name: DAG_C_LOWPOLY_WEB3D
+description: Web3D / Three.js / R3F asset pipeline with strict triangle, draw-call, and GLB size budgets.
+coordinate_frame: Y_UP_METERS
+nodes:
+  - id: generate_mesh
+    worker: blender-headless
+    allowed_tools: [gen3d_generate, blender_scene]
+    outputs: [raw_glb]
+  - id: decimate_atlas
+    worker: blender-headless
+    allowed_tools: [blender_decimate, blender_atlas]
+    inputs: [raw_glb]
+    outputs: [opt_glb]
+  - id: web3d_gate
+    worker: rust-geo-gate
+    allowed_tools: [geo_gate, wire_raster]
+    inputs: [opt_glb]
+    gates:
+      max_tris: 15000
+      max_draw_calls: 2
+      max_glb_mb: 4.0
+    on_fail: retry_with_delta
+  - id: compress_export
+    worker: blender-headless
+    allowed_tools: [gltf_optimize]
+    inputs: [opt_glb]
+    outputs: [web_glb]
+edges:
+  - [generate_mesh, decimate_atlas]
+  - [decimate_atlas, web3d_gate]
+  - [web3d_gate, compress_export]

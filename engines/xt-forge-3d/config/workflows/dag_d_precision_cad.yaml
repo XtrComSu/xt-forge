@@ -1,0 +1,24 @@
+name: DAG_D_PRECISION_CAD
+description: 3D printing and mechanical assembly pipeline with watertightness and wall-thickness gates.
+coordinate_frame: Z_UP_MM
+nodes:
+  - id: spec_lookup
+    worker: world-dims-db
+    allowed_tools: [dims_lookup]
+    outputs: [spec_json]
+  - id: cad_generate
+    worker: cad-precision
+    allowed_tools: [cad_build, dims_lookup]
+    inputs: [spec_json]
+    outputs: [part_glb, part_stl, part_step]
+  - id: cad_gate
+    worker: rust-geo-gate
+    allowed_tools: [geo_gate, wire_raster]
+    inputs: [part_glb, part_stl]
+    gates:
+      require_watertight: true
+      min_wall_mm: 1.2
+    on_fail: rollback_to_prev_snap
+edges:
+  - [spec_lookup, cad_generate]
+  - [cad_generate, cad_gate]

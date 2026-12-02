@@ -1,0 +1,37 @@
+name: DAG_A_PHOTOREAL
+description: Organic bodies, characters, and photorealistic hero assets with ANSUR II scale lock.
+coordinate_frame: Y_UP_METERS
+nodes:
+  - id: gen_base
+    worker: gen3d-unified
+    allowed_tools: [gen3d_generate, gen3d_status]
+    outputs: [raw_glb]
+  - id: scale_lock
+    worker: cv-depth-pnp
+    allowed_tools: [cv_depth_pnp, dims_lookup]
+    inputs: [raw_glb]
+    outputs: [depth_exr, scale_json]
+  - id: retopo_rig
+    worker: blender-headless
+    allowed_tools: [blender_retopo, blender_rig, blender_cycles]
+    inputs: [raw_glb, scale_json]
+    outputs: [hero_glb, beauty_exr]
+  - id: geo_gate
+    worker: rust-geo-gate
+    allowed_tools: [geo_gate, wire_raster]
+    inputs: [hero_glb, depth_exr]
+    gates:
+      min_quad_ratio: 0.88
+      max_delta_mm: 2.0
+      min_iou: 0.88
+    on_fail: retry_with_delta
+  - id: finish_art
+    worker: photocraft-headless
+    allowed_tools: [photocraft_compose]
+    inputs: [beauty_exr]
+    outputs: [packshot_webp]
+edges:
+  - [gen_base, scale_lock]
+  - [scale_lock, retopo_rig]
+  - [retopo_rig, geo_gate]
+  - [geo_gate, finish_art]
