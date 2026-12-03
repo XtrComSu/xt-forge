@@ -90,7 +90,7 @@ See [Architecture: Rust & Go Engines](docs/ARCHITECTURE-RUST-GO.md) for binary l
 Standard RE tools load entire binaries into memory or stall on stripped 100+ MB and multi-GB images. `xt-forge` uses a 64-bit streaming `BinaryView` (`mmap` and `os.pread` with Linux `SEEK_DATA`/`SEEK_HOLE` sparse skipping) so inspections stay fast and memory-bounded past 4 GiB.
 
 <p align="center">
-  <img src="docs/assets/re-firmware-pipeline.svg" alt="xt-forge v5.5 RE, Firmware &amp; Live Bridge ComfyUI-style Pipeline" width="100%" />
+  <img src="docs/assets/re-firmware-pipeline.svg" alt="xt-forge v5.5 Reverse Engineering, Firmware, and Live Bridge Pipeline" width="100%" />
 </p>
 
 <p align="center">
@@ -145,7 +145,7 @@ Replace multi-turn `grep` and manual file-reading loops with import-resolved AST
 `xt-forge` embeds the polyglot (**Go + Rust + Python**) **XT-Forge-3D Engine** under [`engines/xt-forge-3d`](engines/xt-forge-3d/README.md) and exposes it via `xtforge 3d` (`status`, `dims`, `build`, `gate`, `similarity`, `render`, `compose`, `workflows`, `mcp`). It replaces open-loop 3D generation with a deterministic DAG pipeline backed by real-world measurement anchors, geometric invariant gates, and headless studio rendering.
 
 <p align="center">
-  <img src="docs/assets/xtforge-3d-pipeline.svg" alt="XT-Forge-3D Polyglot ComfyUI-Style DAG Pipeline" width="100%" />
+  <img src="docs/assets/xtforge-3d-pipeline.svg" alt="XT-Forge-3D Polyglot DAG Pipeline" width="100%" />
 </p>
 
 ### Core Crates, Forks & Workers
