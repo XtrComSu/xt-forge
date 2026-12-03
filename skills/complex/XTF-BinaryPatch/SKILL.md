@@ -1,36 +1,40 @@
 ---
 name: XTF-BinaryPatch
-description: Diff two binaries structurally and apply token-guarded hex patches safely with backups.
+description: Diff two binaries, verify header constants and build drift, emit AOB/YARA sigs, and apply token-guarded patches safely.
 ---
 
 # XTF-BinaryPatch (Complex Tier)
 
-**Quick start:** `xt-forge re diff a.bin b.bin` / `xt-forge re patch copy.bin --rva 0x1040 --hex "9090" --dry-run`
+**Quick start:** `/home/xtrcom/bin/xtforge re diff a.bin b.bin` | `/home/xtrcom/bin/xtforge re drift old.bin new.bin --header offsets.h`
 
-Compare builds byte-for-byte or symbol-for-symbol and test safe, reversible binary patches under explicit confirmation tokens.
+Compare builds, verify that offsets/macros haven't drifted or double-based, emit masked AOB/YARA signatures, and apply reversible patches only to `-patch` copies.
 
 ## When to use
-- Investigating security patches between vendor binary versions (N-day patch diffing).
-- Applying minimal byte patches in defensive validation or controlled lab environments.
+- Tracking N-day patches or weekly client updates (`re diff`, `re drift`).
+- Generating update-resilient AOB/YARA signatures (`re sig`) or applying token-guarded byte patches (`re patch`, `re uefi-patch`).
 
 ## Workflow
-1. Diff two binary revisions across headers, sections, symbols, and imports:
+1. Verify header constants and check cross-build drift before patching:
    ```sh
-   xt-forge re diff original.bin patched.bin
+   /home/xtrcom/bin/xtforge re consts target.bin --header offsets.h --json
+   /home/xtrcom/bin/xtforge re drift old.bin new.bin --header offsets.h --json
+   /home/xtrcom/bin/xtforge re diff original.bin patched.bin --json
    ```
-2. Inspect exact bytes around a target file offset or virtual address before modifying anything:
+2. Emit a RIP-masked AOB signature and YARA rule for update resilience:
    ```sh
-   xt-forge re disasm original.bin --rva 0x1040 --max-lines 40
+   /home/xtrcom/bin/xtforge re sig target.bin --offset 0x1040 --json
    ```
-3. Preview the patch cleanly in dry-run mode to inspect byte delta and obtain a confirmation token:
+3. Preview a byte patch in dry-run mode on a `-patch` copy, then apply with `--confirm`:
    ```sh
-   xt-forge re patch working-copy.bin --rva 0x1040 --hex "9090" --dry-run
+   cp -a original.bin working-patch.bin
+   /home/xtrcom/bin/xtforge re patch working-patch.bin --offset 0x1040 --patch-bytes "9090"
+   /home/xtrcom/bin/xtforge re patch working-patch.bin --offset 0x1040 --patch-bytes "9090" --confirm <token>
    ```
-4. Apply the patch only on a `-patch` copy using the generated confirm token:
+4. For UEFI Firmware Volumes, use `re uefi-patch` (writes to `--out` and recalculates FFS + `_FVH` checksums):
    ```sh
-   xt-forge re patch working-copy.bin --rva 0x1040 --hex "9090" --confirm <token>
+   /home/xtrcom/bin/xtforge re uefi-patch bios.fv --offset 0x38 --out bios-patch.fv --json
    ```
 
 ## Guardrails
-- Never patch original artifacts in place; always copy to `*-patch` first.
-- Verify the resulting binary with `xt-forge re diff original.bin working-copy.bin`.
+- Never patch originals in place; always use a `-patch` / `--out` copy.
+- Always run `re consts` on generated C/C++ headers to catch `IMAGE_BASE + VMA` double-basing before runtime use.

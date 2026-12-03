@@ -663,6 +663,121 @@ def cmd_re(args):
         res = run_stress_suite(size_bytes=size_mb * 1024 * 1024, sparse=True, cleanup=True)
         return _out(args, res, json.dumps(res, indent=2), code=0 if res.get("ok") else 1)
 
+    if verb in (
+        "macho-deep", "pe-deep", "elf-deep", "crypto", "hashes", "antianalysis", "sig",
+        "fieldrefs", "abi-classify", "asserts", "til", "shape", "taint", "grep-index",
+        "drift", "emulate", "solve", "diverge", "stackstrings", "qt", "clr", "export-sdk",
+        "uefi-extract", "uefi-patch", "bios-info", "boot-image",
+        "uefi-capsule", "uefi-ifr", "android-img",
+        "android-rom", "android-logcat", "android-adb",
+    ):
+        target_bin = args.value or args.path
+        off = int(str(getattr(args, "offset", None) or "0"), 0)
+        if verb == "macho-deep":
+            from ..core.re.macho_deep import inspect_macho_deep
+            res = inspect_macho_deep(target_bin, arch=getattr(args, "arch", "") or "")
+        elif verb == "pe-deep":
+            from ..core.re.pe_deep import inspect_pe_deep
+            res = inspect_pe_deep(target_bin)
+        elif verb == "elf-deep":
+            from ..core.re.elf_deep import inspect_elf_deep_v2
+            res = inspect_elf_deep_v2(target_bin)
+        elif verb == "crypto":
+            from ..core.re.signatures import find_crypto_constants
+            res = find_crypto_constants(target_bin)
+        elif verb == "hashes":
+            from ..core.re.signatures import compute_hashes
+            res = compute_hashes(target_bin)
+        elif verb == "antianalysis":
+            from ..core.re.signatures import detect_antianalysis
+            res = detect_antianalysis(target_bin)
+        elif verb == "sig":
+            from ..core.re.signatures import emit_sig_and_yara
+            res = emit_sig_and_yara(target_bin, off)
+        elif verb == "fieldrefs":
+            from ..core.re.layout import scan_fieldrefs
+            res = scan_fieldrefs(target_bin)
+        elif verb == "abi-classify":
+            from ..core.re.layout import classify_abi
+            res = classify_abi(target_bin, off)
+        elif verb == "asserts":
+            from ..core.re.layout import extract_asserts
+            res = extract_asserts(target_bin)
+        elif verb == "til":
+            from ..core.re.til import lookup_til
+            res = lookup_til(str(args.value or ""))
+        elif verb == "shape":
+            from ..core.re.shape import summarize_call_shape
+            res = summarize_call_shape(target_bin, off)
+        elif verb == "taint":
+            from ..core.re.shape import taint_slice
+            res = taint_slice(target_bin, off)
+        elif verb == "grep-index":
+            from ..core.re.index import grep_index
+            res = grep_index(str(args.value or ""))
+        elif verb == "drift":
+            from ..core.re.drift import check_drift
+            header = getattr(args, "header", None) or ""
+            res = check_drift(args.value, args.path, header)
+        elif verb == "emulate":
+            from ..core.re.emu import emulate_window
+            res = emulate_window(target_bin, off)
+        elif verb == "solve":
+            from ..core.re.emu import solve_branch
+            res = solve_branch(target_bin, off)
+        elif verb == "diverge":
+            from ..core.re.emu import diverge_inputs
+            res = diverge_inputs(target_bin, off, 0, 1)
+        elif verb == "stackstrings":
+            from ..core.re.emu import recover_stack_strings
+            res = recover_stack_strings(target_bin)
+        elif verb == "qt":
+            from ..core.re.protocol import inspect_qt_moc
+            res = inspect_qt_moc(target_bin)
+        elif verb == "clr":
+            from ..core.re.protocol import inspect_clr_metadata
+            res = inspect_clr_metadata(target_bin)
+        elif verb == "uefi-extract":
+            from ..core.re.uefi_mod import extract_uefi_fv
+            out_dir = getattr(args, "out", None) or (str(target_bin) + ".extracted")
+            res = extract_uefi_fv(target_bin, out_dir)
+        elif verb == "uefi-patch":
+            from ..core.re.uefi_mod import patch_uefi_ffs
+            out_file = getattr(args, "out", None) or (str(target_bin) + "-patch")
+            raw_hex = getattr(args, "patch_bytes", None)
+            payload = bytes.fromhex(raw_hex) if raw_hex else None
+            res = patch_uefi_ffs(target_bin, out_file, ffs_offset=off, new_payload=payload, convert_to_pad=(payload is None))
+        elif verb == "bios-info":
+            from ..core.re.bios_boot import inspect_bios_flash
+            res = inspect_bios_flash(target_bin)
+        elif verb == "boot-image":
+            from ..core.re.bios_boot import inspect_boot_image
+            res = inspect_boot_image(target_bin)
+        elif verb == "uefi-capsule":
+            from ..core.re.uefi_mod import inspect_uefi_capsule
+            res = inspect_uefi_capsule(target_bin)
+        elif verb == "uefi-ifr":
+            from ..core.re.uefi_mod import scan_uefi_ifr
+            res = scan_uefi_ifr(target_bin)
+        elif verb == "android-img":
+            from ..core.re.bios_boot import inspect_android_images
+            res = inspect_android_images(target_bin)
+        elif verb == "android-rom":
+            from ..core.re.android_rom import inspect_rom_props
+            res = inspect_rom_props(target_bin)
+        elif verb == "android-logcat":
+            from ..core.re.android_rom import parse_logcat_and_tombstone
+            res = parse_logcat_and_tombstone(target_bin)
+        elif verb == "android-adb":
+            from ..core.re.android_rom import inspect_adb_device
+            res = inspect_adb_device(target_bin)
+        else:
+            from ..core.re.til import TIL_STRUCTS
+            from ..core.re.export_sdk import export_cpp_header
+            st = TIL_STRUCTS.get(str(args.value or "lua_TValue"), TIL_STRUCTS["lua_TValue"])
+            res = {"ok": True, "header": export_cpp_header(str(args.value or "lua_TValue"), st["fields"], st["size"])}
+        return _out(args, res, json.dumps(res, indent=2), code=0 if res.get("ok") else 1)
+
     # Handle 'pe' and 'annotate' subverb routing: e.g. xtforge re annotate rename <path>
     pe_subverb = "info"
     ann_subverb = "list"
@@ -3363,3 +3478,25 @@ def cmd_scan(args):
     res = scanmod.scan_tree(target, glob=glob, reveal=reveal, mode=mode,
                             limit=getattr(args, "limit", 500))
     return _out(args, res, _human_findings(res))
+
+
+def cmd_live(args):
+    from ..core.re.live_bridge import live_fd, live_maps, live_read, live_threads
+    verb = args.live_verb
+    pid = int(args.pid)
+    if verb == "maps":
+        addr = int(args.addr, 0) if getattr(args, "addr", None) else None
+        res = live_maps(pid, addr=addr)
+    elif verb == "read":
+        if not getattr(args, "addr", None):
+            return _out(args, {"ok": False, "error": "--addr is required for live read"}, "error: --addr is required", code=2)
+        res = live_read(pid, int(args.addr, 0), length=int(getattr(args, "len", 8) or 8))
+    elif verb == "threads":
+        res = live_threads(pid)
+    elif verb == "fd":
+        if not getattr(args, "path", None):
+            return _out(args, {"ok": False, "error": "--path is required for live fd"}, "error: --path is required", code=2)
+        res = live_fd(pid, args.path)
+    else:
+        res = {"ok": False, "error": f"unknown live verb: {verb}"}
+    return _out(args, res, json.dumps(res, indent=2), code=0 if res.get("ok") else 1)

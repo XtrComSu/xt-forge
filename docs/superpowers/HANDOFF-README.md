@@ -1,6 +1,6 @@
 # xt-forge README handoff
 
-The [README](../../README.md) on [xt-forge-dev](https://github.com/XtrComSu/xt-forge-dev#readme) was last updated in commit `5535b56`. Use the [original xt-forge README](https://github.com/XtrComSu/xt-forge#readme) and its terminal GIFs as the visual reference.
+Use the [xt-forge README](https://github.com/XtrComSu/xt-forge#readme) and its terminal GIFs as the visual reference.
 
 ## Copy and visual style
 

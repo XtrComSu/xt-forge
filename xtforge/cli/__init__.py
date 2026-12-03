@@ -13,7 +13,7 @@ from .slash_cmd import cmd_slash
 from .sync_cmd import cmd_sync
 from .calibrate_cmd import cmd_calibrate
 from .tools_cmd import cmd_tools
-from .scan_cmd import cmd_re, cmd_scan, cmd_test
+from .scan_cmd import cmd_live, cmd_re, cmd_scan, cmd_test
 from .swarm_cmd import cmd_swarm
 from .session_cmd import cmd_session
 from .codec_cmd import cmd_codec
@@ -322,7 +322,16 @@ def _add_re(sub) -> None:
                                        "nuget", "appbundle", "bundle",
                                        "bookmarks", "bulk",
                                        "consts", "stress",
-                                       "codesign", "deep-macho", "deep", "sigscan", "ipa"])
+                                       "codesign", "deep-macho", "deep", "sigscan", "ipa",
+                                       "macho-deep", "pe-deep", "elf-deep",
+                                       "crypto", "hashes", "antianalysis", "sig",
+                                       "fieldrefs", "abi-classify", "asserts", "til",
+                                       "shape", "taint", "grep-index", "drift",
+                                       "emulate", "solve", "diverge", "stackstrings",
+                                       "qt", "clr", "export-sdk",
+                                       "uefi-extract", "uefi-patch", "bios-info", "boot-image",
+                                       "uefi-capsule", "uefi-ifr", "android-img",
+                                       "android-rom", "android-logcat", "android-adb"])
     r.add_argument("--mask", help="sigscan: hex mask (or use ?? wildcards in --pattern)")
     r.add_argument("--unique", action="store_true", help="sigscan: require exactly 1 hit")
     r.add_argument("--offsets", help="live-probe: JSON offsets file to verify against --base")
@@ -798,6 +807,16 @@ def _add_3d(sub) -> None:
     d.set_defaults(func=cmd_3d)
 
 
+def _add_live(sub) -> None:
+    lv = sub.add_parser("live", help="guarded read-only live process inspection (maps, read, threads, fd)")
+    lv.add_argument("live_verb", choices=["maps", "read", "threads", "fd"])
+    lv.add_argument("--pid", type=int, required=True, help="target PID")
+    lv.add_argument("--addr", help="maps/read: hex virtual address")
+    lv.add_argument("--len", type=int, default=8, help="read: byte length (default 8)")
+    lv.add_argument("--path", help="fd: path to check inode ownership against PID")
+    lv.set_defaults(func=cmd_live)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog=app_name())
     p.add_argument("-V", "--version", action="version", version=f"{app_name()} {version_str()}")
@@ -805,6 +824,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--db", help="path to mem.db")
     p.add_argument("--flash-base", help="flash storage directory override")
     sub = p.add_subparsers(dest="noun")
+    _add_live(sub)
     _add_search(sub)
     _add_tool(sub)
     _add_mem(sub)

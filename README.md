@@ -11,11 +11,11 @@
     Built in <strong>Rust</strong>, <strong>Go</strong>, and zero-dependency <strong>Python 3.11+</strong> by <a href="https://xtrcom.xyz">XtrComSu</a>.
   </p>
   <p>
-    <a href="https://github.com/XtrComSu/xt-forge/releases"><img src="docs/assets/badges/badge-release.svg" alt="v0.5.2-Stratos" /></a>
+    <a href="https://github.com/XtrComSu/xt-forge/releases"><img src="docs/assets/badges/badge-release.svg" alt="v5.5-Stratos" /></a>
     <a href="#benchmarks"><img src="docs/assets/badges/badge-rea.svg" alt="93.3% Standalone Pass Rate" /></a>
     <img src="docs/assets/badges/badge-engines.svg" alt="Rust + Go + Python 3.11+" />
     <a href="#mcp-gateway"><img src="docs/assets/badges/badge-schema.svg" alt="1.35 KB MCP Schema" /></a>
-    <a href="docs/SKILLS.md"><img src="docs/assets/badges/badge-skills.svg" alt="30 XTF-* Workflows" /></a>
+    <a href="docs/SKILLS.md"><img src="docs/assets/badges/badge-skills.svg" alt="35 XTF-* Workflows" /></a>
     <a href="LICENSE"><img src="docs/assets/badges/badge-license.svg" alt="MIT License" /></a>
   </p>
   <p>
@@ -90,6 +90,10 @@ See [Architecture: Rust & Go Engines](docs/ARCHITECTURE-RUST-GO.md) for binary l
 Standard RE tools load entire binaries into memory or stall on stripped 100+ MB and multi-GB images. `xt-forge` uses a 64-bit streaming `BinaryView` (`mmap` and `os.pread` with Linux `SEEK_DATA`/`SEEK_HOLE` sparse skipping) so inspections stay fast and memory-bounded past 4 GiB.
 
 <p align="center">
+  <img src="docs/assets/re-firmware-pipeline.svg" alt="xt-forge v5.5 RE, Firmware &amp; Live Bridge ComfyUI-style Pipeline" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/assets/multigb-streaming-chart.svg" alt="Multi-GB BinaryView Streaming RSS vs Path.read_bytes()" width="100%" />
 </p>
 
@@ -107,6 +111,13 @@ Standard RE tools load entire binaries into memory or stall on stripped 100+ MB 
 | `xt-forge re diff <bin1> <bin2>` | Normalized instruction diffing, reciprocal division math decoding, and string deltas |
 | `xt-forge re pdb <pe> [--pdb <file>]` | Match CodeView `RSDS` GUID/age against local `.pdb` symbol files |
 | `xt-forge re stress --size-mb 5120` | Self-test 64-bit offsets and bounded RSS on a 5 GiB sparse ELF64 |
+| `xt-forge re macho-deep / pe-deep / elf-deep` | Deep OS loaders (`LC_FUNCTION_STARTS`, `.pdata`/`GuardCF`/`PDB70`, `.eh_frame_hdr`/`DT_RELR`/syscalls) |
+| `xt-forge re abi-classify / shape / fieldrefs` | Classify `lua_CFunction` vs `cpp_ctor` vs `raw_c`, summarize call shapes, and scan `[reg+disp]` |
+| `xt-forge re emulate / solve / diverge / stackstrings` | Bounded x86_64 micro-emulation, `cmp`-constant branch solving, dual-input trace diff, and stackstrings |
+| `xt-forge re uefi-extract / uefi-patch / bios-info` | Extract UEFI `_FVH` modules, safely patch FFS with checksum repair, and inspect Intel IFD regions |
+| `xt-forge re boot-image / android-img` | Inspect MBR/GPT (CRC32), Linux `bzImage`, U-Boot, `vbmeta` (`AVB0`), `VNDRBOOT`, `sparse`, and `super.img` |
+| `xt-forge re android-rom / android-logcat / android-adb` | Audit `build.prop` posture, parse `avc: denied` SELinux/tombstone logs, and probe live ADB devices |
+| `xt-forge live maps / read / threads / fd` | Guarded `/proc/<pid>` address validation, `process_vm_readv`, `wchan` lock checks, and socket inode ownership |
 
 See [RE Workbench Guide](docs/RE-WORKBENCH.md) for IDA Pro, Ghidra, Borer, and live `/proc` probe workflows.
 
@@ -131,12 +142,32 @@ Replace multi-turn `grep` and manual file-reading loops with import-resolved AST
 
 ## XT-Forge-3D Engine
 
-`xt-forge` embeds the polyglot (Go, Rust, and Python) **XT-Forge-3D Engine** under [`engines/xt-forge-3d`](engines/xt-forge-3d/README.md) and exposes it via `xt-forge 3d` (`status`, `dims`, `build`, `gate`, `similarity`, `render`, `compose`, `workflows`, `mcp`). It replaces open-loop 3D generation with a deterministic DAG pipeline backed by real-world measurement anchors, geometric invariant gates, and headless studio rendering.
+`xt-forge` embeds the polyglot (**Go + Rust + Python**) **XT-Forge-3D Engine** under [`engines/xt-forge-3d`](engines/xt-forge-3d/README.md) and exposes it via `xtforge 3d` (`status`, `dims`, `build`, `gate`, `similarity`, `render`, `compose`, `workflows`, `mcp`). It replaces open-loop 3D generation with a deterministic DAG pipeline backed by real-world measurement anchors, geometric invariant gates, and headless studio rendering.
 
-- **Go DAG Mux (`go-dag-mux`):** Streamable stdio MCP server with YAML workflow hot-reload, stage-level tool masking, atomic `config/note.md` state updates, and a `/dev/shm/3d-bus/` snapshot bus with SHA-256 rollback.
-- **Measurement Database (`world-dims-db`):** SQLite and Tantivy index seeded with 100+ millimeter anchors (electronics ports, packaging, ISO M2 to M16 fasteners, and ANSUR II anthropometrics).
-- **Geometry & Similarity Gate (`rust-geo-gate`):** Checks `.glb` and `.stl` watertightness, AABB extents, signed volume, triangle/size budgets, `ΔZ` / `Δθ` / `IoU` residual diffs, and per-part bilateral symmetry (`similarity_gate`).
-- **5-Pass & Studio PBR Renderer (`rust-wire-raster` + `photocraft-headless`):** Renders 5-pass diagnostic contact sheets, 2x supersampled 3D perspective studio PBR passes with cast ground shadows, and `1:1` / `4:5` / `16:9` WebP packshots.
+<p align="center">
+  <img src="docs/assets/xtforge-3d-pipeline.svg" alt="XT-Forge-3D Polyglot ComfyUI-Style DAG Pipeline" width="100%" />
+</p>
+
+### Core Crates, Forks & Workers
+
+| Component | Language | Role in Pipeline |
+| --- | --- | --- |
+| **`apps/go-dag-mux`** | Go | Streamable stdio/HTTP MCP orchestrator, YAML DAG hot-reload, stage-level tool masking, atomic `config/note.md` state updates, and `/dev/shm/3d-bus/` snapshot bus with SHA-256 rollback. |
+| **`crates/world-dims-db`** | Rust | SQLite + Tantivy measurement database seeded with 100+ millimeter anchors (electronics ports, packaging, ISO M2–M16 fasteners, and ANSUR II anthropometrics). |
+| **`forks/cad-precision`** | Python | Parametric CSG & manifold mesh builder emitting watertight `.glb`, `.stl`, and `.step` assets directly onto `/dev/shm/3d-bus/`. |
+| **`forks/blender-headless`** & **`gen3d-unified`** | Python | Headless Blender Cycles/Eevee workers and multi-backend generative 3D adapters wired into the same DAG bus. |
+| **`crates/rust-geo-gate`** | Rust | Validates `.glb`/`.stl` watertightness, AABB extents, signed volume, triangle/size budgets, `ΔZ` / `Δθ` / `IoU` residual diffs, and per-part bilateral symmetry (`similarity_gate`). |
+| **`crates/rust-wire-raster`** | Rust | Renders 5-pass diagnostic contact sheets (wireframe, clay, UV checker, ortho+ruler, depth/normals) and **2x SSAA 3D perspective studio PBR** passes with cast ground shadows. |
+| **`forks/photocraft-headless`** | Python | 16-bit LUT compositor (`commercial`, `agx`, `filmic`), `photo-rules.md` automated critic, and `1:1` / `4:5` / `16:9` WebP packshot exporter. |
+| **`workers/cv-depth-pnp`** | Python | Camera pose & depth-estimation PnP worker for image-to-CAD alignment. |
+
+```sh
+xtforge 3d dims --action search --query "M3"
+xtforge 3d build --preset su57_felon --out /tmp/xt3d_build
+xtforge 3d gate /tmp/xt3d_build/model.glb --watertight --json
+xtforge 3d render /tmp/xt3d_build/model.glb --studio-pbr --size 1024 --out /tmp/beauty.png
+xtforge 3d compose /tmp/beauty.png --lut commercial --out /tmp/packshots
+```
 
 See [XT-Forge-3D Engine Guide](docs/XT-FORGE-3D.md) and the [XTF-3DEngine Skill](skills/advanced/XTF-3DEngine/SKILL.md).
 
@@ -206,7 +237,7 @@ Full methodology and raw numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) · [b
 - [Reverse Engineering Workbench](docs/RE-WORKBENCH.md)
 - [XT-Forge-3D Engine Guide](docs/XT-FORGE-3D.md)
 - [CVE & Supply-Chain Tooling](docs/CVE-AND-REVERSE-ENGINEERING.md)
-- [30 `XTF-*` Skills Reference](docs/SKILLS.md)
+- [35 `XTF-*` Skills Reference](docs/SKILLS.md)
 - [MCP Gateway & Steering](docs/MCP-GATEWAY-AND-STEERING.md)
 - [Changelog](CHANGELOG.md)
 

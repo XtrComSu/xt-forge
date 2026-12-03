@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 340" width="100%">
+  <defs>
+    <pattern id="grid2" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#232938"/>
+    </pattern>
+  </defs>
+  <rect width="1120" height="340" rx="14" fill="#0f1117"/>
+  <rect width="1120" height="340" rx="14" fill="url(#grid2)"/>
+
+  <text x="24" y="30" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">xt-forge RE, Firmware &amp; Live Bridge Pipeline (v5.5 Stratos)</text>
+  <text x="24" y="48" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="11">Zero read_bytes() · 64-bit BinaryView (SEEK_DATA/SEEK_HOLE) · Mach-O / PE / ELF / UEFI / Android ROM</text>
+
+  <!-- Noodles -->
+  <path d="M 245 160 C 285 160, 285 110, 325 110" stroke="#38bdf8" stroke-width="2.5" fill="none"/>
+  <path d="M 245 180 C 285 180, 285 245, 325 245" stroke="#34d399" stroke-width="2.5" fill="none"/>
+  <path d="M 555 110 C 595 110, 595 110, 635 110" stroke="#a78bfa" stroke-width="2.5" fill="none"/>
+  <path d="M 555 245 C 595 245, 595 245, 635 245" stroke="#fbbf24" stroke-width="2.5" fill="none"/>
+  <path d="M 855 110 C 890 110, 890 165, 920 165" stroke="#a78bfa" stroke-width="2.5" fill="none"/>
+  <path d="M 855 245 C 890 245, 890 185, 920 185" stroke="#f472b6" stroke-width="2.5" fill="none"/>
+
+  <!-- Node 1: BinaryView -->
+  <rect x="25" y="105" width="220" height="130" rx="10" fill="#181c26" stroke="#2d3548" stroke-width="1.5"/>
+  <rect x="25" y="105" width="220" height="28" rx="10" fill="#0284c7"/>
+  <text x="38" y="124" fill="#fff" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">BinaryView (5+ GiB)</text>
+  <text x="38" y="152" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="11">mmap + os.pread (64-bit)</text>
+  <text x="38" y="172" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">SEEK_DATA / SEEK_HOLE Skip</text>
+  <text x="38" y="192" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">preflight_space + doctor</text>
+  <text x="38" y="212" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="10">re stress --size-mb 5120</text>
+  <circle cx="245" cy="160" r="5" fill="#38bdf8" stroke="#0f1117" stroke-width="1.5"/>
+  <circle cx="245" cy="180" r="5" fill="#34d399" stroke="#0f1117" stroke-width="1.5"/>
+
+  <!-- Node 2: Deep OS Loaders -->
+  <rect x="325" y="65" width="230" height="120" rx="10" fill="#181c26" stroke="#2d3548" stroke-width="1.5"/>
+  <rect x="325" y="65" width="230" height="28" rx="10" fill="#7c3aed"/>
+  <text x="338" y="84" fill="#fff" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">Deep OS Loaders</text>
+  <circle cx="325" cy="110" r="5" fill="#38bdf8" stroke="#0f1117" stroke-width="1.5"/>
+  <text x="338" y="112" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10">macho-deep: LC_FUNCTION_STARTS</text>
+  <text x="338" y="132" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">pe-deep: .pdata · GuardCF · RTTI</text>
+  <text x="338" y="152" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">elf-deep: .eh_frame · DT_RELR</text>
+  <text x="338" y="172" fill="#a78bfa" font-family="JetBrains Mono, monospace" font-size="10">crypto · hashes · qt · clr</text>
+  <circle cx="555" cy="110" r="5" fill="#a78bfa" stroke="#0f1117" stroke-width="1.5"/>
+
+  <!-- Node 3: UEFI / BIOS / Android ROM -->
+  <rect x="325" y="200" width="230" height="120" rx="10" fill="#181c26" stroke="#2d3548" stroke-width="1.5"/>
+  <rect x="325" y="200" width="230" height="28" rx="10" fill="#059669"/>
+  <text x="338" y="219" fill="#fff" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">UEFI · BIOS · Android ROM</text>
+  <circle cx="325" cy="245" r="5" fill="#34d399" stroke="#0f1117" stroke-width="1.5"/>
+  <text x="338" y="247" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10">uefi-extract / uefi-patch (FV)</text>
+  <text x="338" y="267" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">bios-info (IFD) · boot-image</text>
+  <text x="338" y="287" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">android-img (AVB0/sparse/super)</text>
+  <text x="338" y="307" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="10">android-rom · logcat · adb</text>
+  <circle cx="555" cy="245" r="5" fill="#fbbf24" stroke="#0f1117" stroke-width="1.5"/>
+
+  <!-- Node 4: Shape / Emu / Consts -->
+  <rect x="635" y="65" width="220" height="120" rx="10" fill="#181c26" stroke="#2d3548" stroke-width="1.5"/>
+  <rect x="635" y="65" width="220" height="28" rx="10" fill="#d97706"/>
+  <text x="648" y="84" fill="#fff" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">Shape · ABI · Micro-Emu</text>
+  <circle cx="635" cy="110" r="5" fill="#a78bfa" stroke="#0f1117" stroke-width="1.5"/>
+  <text x="648" y="112" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10">abi-classify (lua_CFunction)</text>
+  <text x="648" y="132" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">consts (double-base) · drift</text>
+  <text x="648" y="152" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">emulate · solve · diverge</text>
+  <text x="648" y="172" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="10">FTS5 grep-index · stackstrings</text>
+  <circle cx="855" cy="110" r="5" fill="#a78bfa" stroke="#0f1117" stroke-width="1.5"/>
+
+  <!-- Node 5: Live Bridge -->
+  <rect x="635" y="200" width="220" height="120" rx="10" fill="#181c26" stroke="#2d3548" stroke-width="1.5"/>
+  <rect x="635" y="200" width="220" height="28" rx="10" fill="#db2777"/>
+  <text x="648" y="219" fill="#fff" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">Guarded Live Bridge</text>
+  <circle cx="635" cy="245" r="5" fill="#fbbf24" stroke="#0f1117" stroke-width="1.5"/>
+  <text x="648" y="247" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10">live maps (safe VA check)</text>
+  <text x="648" y="267" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">live read (process_vm_readv)</text>
+  <text x="648" y="287" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">live threads (wchan locks)</text>
+  <text x="648" y="307" fill="#f472b6" font-family="JetBrains Mono, monospace" font-size="10">live fd (socket inode check)</text>
+  <circle cx="855" cy="245" r="5" fill="#f472b6" stroke="#0f1117" stroke-width="1.5"/>
+
+  <!-- Node 6: Output / SDK -->
+  <rect x="920" y="120" width="175" height="110" rx="10" fill="#181c26" stroke="#2d3548" stroke-width="1.5"/>
+  <rect x="920" y="120" width="175" height="28" rx="10" fill="#e11d48"/>
+  <text x="933" y="139" fill="#fff" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">SDK &amp; Artifacts</text>
+  <circle cx="920" cy="165" r="5" fill="#a78bfa" stroke="#0f1117" stroke-width="1.5"/>
+  <circle cx="920" cy="185" r="5" fill="#f472b6" stroke="#0f1117" stroke-width="1.5"/>
+  <text x="933" y="168" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10">export-sdk (.h/.ct)</text>
+  <text x="933" y="188" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">YARA / AOB Signatures</text>
+  <text x="933" y="208" fill="#fb7185" font-family="JetBrains Mono, monospace" font-size="10">Patched FV + Checksums</text>
+</svg>
