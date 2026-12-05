@@ -313,29 +313,22 @@ def _resolve_target_symbol_from_overlay(bin_path: str, requested: str) -> str:
 
 
 def _extract_functions(bin_path: str, flt: str = "", offset: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+    from ..core.re.native_engine import dispatch_native
+
     ov = re_annotate.overlay_map_for_binary(bin_path)
     rows: list[dict[str, Any]] = []
-    borer_out = STATE.run_borer_cli("functions", bin_path, flt or "", str(offset), str(min(limit, 300)))
-    if borer_out:
-        for line in borer_out.splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or line.startswith("entry"):
-                continue
-            parts = line.split()
-            if len(parts) >= 7 and parts[0].startswith("0x"):
-                addr = parts[0].lower()
-                orig_name = parts[-1]
-                display_name = ov["renames_by_orig"].get(orig_name) or ov["renames_by_rva"].get(addr) or orig_name
-                rows.append({
-                    "address": addr,
-                    "size": int(parts[1]) if parts[1].isdigit() else parts[1],
-                    "blocks": int(parts[2]) if parts[2].isdigit() else parts[2],
-                    "instructions": int(parts[3]) if parts[3].isdigit() else parts[3],
-                    "callers": int(parts[4]) if parts[4].isdigit() else parts[4],
-                    "callees": int(parts[5]) if parts[5].isdigit() else parts[5],
-                    "name": display_name,
-                    "original_name": orig_name,
-                })
+    nat = dispatch_native("functions", bin_path, flt or "")
+    if nat.get("ok"):
+        for f in nat.get("functions", [])[offset:offset + limit]:
+            addr = str(f.get("addr") or f.get("begin_rva") or "0x0").lower()
+            orig_name = str(f.get("name") or f"sub_{addr}")
+            display_name = ov["renames_by_orig"].get(orig_name) or ov["renames_by_rva"].get(addr) or orig_name
+            rows.append({
+                "address": addr,
+                "size": f.get("size", 0),
+                "name": display_name,
+                "original_name": orig_name,
+            })
     if not rows:
         syms = re_elf.symbols(bin_path, limit=max(limit + offset, 200))
         for s in syms.get("symbols", []):
@@ -370,8 +363,20 @@ def _decompile_target(bin_path: str, target: str) -> dict[str, Any]:
             "overlay": applied,
         }
 
+    from ..core.re.native_engine import dispatch_native
+
     raw_target = _resolve_target_symbol_from_overlay(bin_path, target)
-    borer_code = STATE.run_borer_cli("decompile", bin_path, raw_target, "full", "0", "300")
+    nat_dec = dispatch_native("decompile", bin_path, raw_target) if raw_target.startswith("0x") else None
+    borer_code = None
+    if nat_dec and nat_dec.get("ok"):
+        sh = nat_dec.get("shape", {})
+        abi = nat_dec.get("abi", {})
+        borer_code = (
+            f"// xtforge_native lifter ({abi.get('kind', 'unknown')})\n"
+            f"// calls: {sh.get('calls', [])}\n"
+            f"// reads: {sh.get('reads', [])}\n"
+            f"// xor_deobf: {sh.get('xor_deobf', False)}\n"
+        )
     # Also gather annotated objdump notes (.rodata strings & reciprocal division math)
     disasm_notes: list[str] = []
     rodata_hits: list[str] = []
@@ -398,7 +403,7 @@ def _decompile_target(bin_path: str, target: str) -> dict[str, Any]:
             code = "// [math-notes] " + " | ".join(disasm_notes) + "\n" + code
         return {
             "ok": True,
-            "engine": "ghidra_borer_lifter",
+            "engine": "xtforge_native_lifter",
             "path": bin_path,
             "target": target,
             "resolved_target": raw_target,

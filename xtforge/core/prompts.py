@@ -146,6 +146,7 @@ def prompt_path(name: str) -> Path:
     """
     rel = name[:-3] if name.endswith(".md") else name
     candidates = [
+        PROMPT_DIR / f"{rel}.md.tpl",
         PROMPT_DIR / f"{rel}.md",
         project_root() / f"{rel}.md",
         Path(rel) if Path(rel).is_absolute() else None,
@@ -187,8 +188,8 @@ def render_with_hashes(name: str, **values: Any) -> tuple[str, dict[str, str]]:
 def hash_all() -> dict[str, str]:
     """Hash every shipped prompt, for the run header."""
     out: dict[str, str] = {}
-    for p in sorted(PROMPT_DIR.rglob("*.md")):
-        rel = p.relative_to(PROMPT_DIR).with_suffix("").as_posix()
+    for p in sorted(PROMPT_DIR.rglob("*.md.tpl")):
+        rel = p.relative_to(PROMPT_DIR).as_posix()[:-len(".md.tpl")]
         out[rel] = hashlib.sha256(p.read_bytes()).hexdigest()[:12]
     return out
 

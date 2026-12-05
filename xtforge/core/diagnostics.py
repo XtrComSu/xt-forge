@@ -263,7 +263,33 @@ def _repair_checks() -> list[dict[str, object]]:
     return items
 
 
-def checks(home: Path | None = None) -> dict[str, object]:
+def disk_preflight(target_dir: str | Path | None = None, required_bytes: int = 0) -> dict[str, object]:
+    """Free-space report for `target_dir` (default: `xt_home()`'s filesystem).
+
+    issues.md §3 "disk pressure": VM images, ISOs and payload tarballs each need a
+    preflight before a long campaign burns an hour downloading something that then
+    can't be written. `required_bytes` (if given) turns this into a pass/fail check
+    rather than just a number to eyeball.
+    """
+    path = Path(target_dir) if target_dir else xt_home()
+    path = path if path.exists() else path.parent
+    try:
+        total, used, free = shutil.disk_usage(path)
+    except OSError as exc:
+        return {"ok": False, "err": str(exc), "path": str(path)}
+    result: dict[str, object] = {
+        "ok": True, "path": str(path), "total_bytes": total, "used_bytes": used,
+        "free_bytes": free, "free_gb": round(free / (1024 ** 3), 2),
+    }
+    if required_bytes > 0:
+        result["required_bytes"] = required_bytes
+        result["sufficient"] = free >= required_bytes
+        if not result["sufficient"]:
+            result["shortfall_bytes"] = required_bytes - free
+    return result
+
+
+def checks(home: Path | None = None, *, required_bytes: int = 0) -> dict[str, object]:
     """Full doctor payload."""
     from .route import caps as capmod
     try:
@@ -289,6 +315,7 @@ def checks(home: Path | None = None) -> dict[str, object]:
         "integration": _integration(home),
         "calibration": calibration,
         "boot_hook": boot_hook,
+        "disk": disk_preflight(xt_home(), required_bytes=required_bytes),
         # Added, not substituted: older doctor consumers keep their fields.
         "checks": report,
         "repairs": report,

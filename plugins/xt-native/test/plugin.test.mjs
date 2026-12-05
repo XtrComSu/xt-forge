@@ -168,6 +168,17 @@ test("the context hook injects the enforced block", async () => {
   }
 })
 
+test("taste is disarmed by default: no ingestion without XT_TASTE=1", async () => {
+  const harness = await makeHarness({ taste: undefined })
+  try {
+    const event = { prompt: { text: "Always add a --json flag to every command." } }
+    await harness.hook("prompt", event)
+    assert.equal(harness.storage.size, 0)
+  } finally {
+    harness.cleanup()
+  }
+})
+
 test("nothing is injected when no rule is enforced", async () => {
   const harness = await makeHarness()
   try {

@@ -378,6 +378,24 @@ def scan_manifest(path: str | Path, reveal: bool = False) -> dict[str, Any]:
             "kind": "manifest"}
 
 
+def guard_write(path: str | Path, content: str, *, allow_secrets: bool = False) -> dict[str, Any]:
+    """Scan `content` for secrets before xt-forge writes it to `path` on the
+    analyst's behalf — issues.md §3/§8 Phase 4 item 19 (the `SSHPASS` leak
+    class: an extracted credential gets pasted straight into a report).
+
+    Returns `{"ok": True}` to proceed, or `{"ok": False, "findings": [...]}` to
+    block the write — the caller still owns the actual file write, this only
+    decides whether it should happen. `allow_secrets=True` overrides the block
+    for callers that already masked or explicitly intend to include the value.
+    """
+    result = scan_text(content, path=str(path), reveal=False, mode="secrets")
+    findings = result.get("findings", [])
+    if findings and not allow_secrets:
+        return {"ok": False, "path": str(path), "findings": findings,
+                "reason": "refusing to write: secret-shaped content would be persisted"}
+    return {"ok": True, "path": str(path), "findings": findings}
+
+
 def summarize(findings: Iterable[dict[str, Any]]) -> dict[str, int]:
     out: dict[str, int] = {}
     for item in findings:

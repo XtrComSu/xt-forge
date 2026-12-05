@@ -18,6 +18,8 @@ from .swarm_cmd import cmd_swarm
 from .session_cmd import cmd_session
 from .codec_cmd import cmd_codec
 from .recon_cmd import cmd_recon
+from .proc_cmd import cmd_proc
+from .githooks_cmd import cmd_githooks
 from .recall_cmd import cmd_recall
 from .search_cmd import cmd_search
 from .tool_cmd import cmd_tool
@@ -255,7 +257,10 @@ def _add_tools(sub) -> None:
 
 def _add_code(sub) -> None:
     c = sub.add_parser("code", help="code structure: symbols, outline, refs, syntax, index, graph, callers, audit, trace, lsp")
-    c.add_argument("code_verb", choices=["symbols", "outline", "refs", "syntax", "index", "graph", "callers", "audit", "trace", "lsp"])
+    c.add_argument("code_verb", choices=["symbols", "outline", "refs", "syntax", "index", "graph", "callers", "audit", "trace", "lsp", "profile", "scaffold", "ui-plan", "ui-emit", "ui-audit", "ui-emulate", "ui-design", "ui-templates"])
+    c.add_argument("--kind", default="game_roblox", help="scaffold/ui: game_roblox|game_godot|ui_frontend|game_backend|shop|hud|inventory|debug_overlay|settings|dialog")
+    c.add_argument("--framework", default="roblox", help="ui-design: roblox|imgui|godot|web|threejs")
+    c.add_argument("--out", help="ui-emit/ui-design: output file or directory")
     c.add_argument("value", nargs="?", default=None,
                    help="symbol name for refs/graph/trace, action for lsp, or path for symbols/outline/syntax/index/audit")
     c.add_argument("path", nargs="?", default=None,
@@ -331,7 +336,17 @@ def _add_re(sub) -> None:
                                        "qt", "clr", "export-sdk",
                                        "uefi-extract", "uefi-patch", "bios-info", "boot-image",
                                        "uefi-capsule", "uefi-ifr", "android-img",
-                                       "android-rom", "android-logcat", "android-adb"])
+                                       "android-rom", "android-logcat", "android-adb",
+                                       "note", "falsify", "review", "table", "campaign", "guards",
+                                       "sig-id", "manifest-verify", "diff-image", "onnx",
+                                       "evidence-graph", "patch-run",
+                                       "rebuild-pe", "iat-rebuild", "unpack",
+                                       "wine-run", "docs-compile", "lab"])
+    r.add_argument("--status", default="inferred", help="note: verified|recorded|inferred|falsified|unresolved")
+    r.add_argument("--va", help="note: virtual address in hex (e.g. 0x101541266)")
+    r.add_argument("--evidence", default="", help="note/falsify: supporting evidence string or path:line")
+    r.add_argument("--verified-by", dest="verified_by", default="", help="note: tool or method that verified it")
+    r.add_argument("--pin", action="store_true", help="note: pin into xtforge flash memory")
     r.add_argument("--mask", help="sigscan: hex mask (or use ?? wildcards in --pattern)")
     r.add_argument("--unique", action="store_true", help="sigscan: require exactly 1 hit")
     r.add_argument("--offsets", help="live-probe: JSON offsets file to verify against --base")
@@ -379,7 +394,51 @@ def _add_re(sub) -> None:
     r.add_argument("--note", dest="note", default=None,
                    help="evidence-export: free-text note stored in the bundle")
     r.add_argument("--target", help="xrefs: target symbol or hex address")
-    r.add_argument("--offset", help="patch: hex or decimal file offset to modify")
+    r.add_argument("--offset", help="patch/table: hex or decimal file offset to modify/read")
+    r.add_argument("--shape", help="table: entry layout, e.g. u32x2, u64x3, u16x4")
+    r.add_argument("--error-string", dest="error_string",
+                   help="guards: error/log string whose guard decision to locate")
+    r.add_argument("--root", help="manifest-verify: directory the manifest's file paths are relative to")
+    r.add_argument("--supersedes", type=int, default=None,
+                   help="note/falsify: id of an earlier note this one replaces (evidence-graph edge)")
+    r.add_argument("--patch-file", dest="patch_file",
+                   help="patch-run: JSON file with {\"patches\": [{\"rva\":, \"bytes\":}]}")
+    r.add_argument("--when", choices=["suspended", "after-window"], default="suspended",
+                   help="patch-run: apply patches before first run, or after a timed window")
+    r.add_argument("--window", type=float, default=1.0, dest="window_s",
+                   help="patch-run: seconds to run before re-pausing, with --when after-window")
+    r.add_argument("--module-hint", dest="module_hint",
+                   help="patch-run: substring of the target's own path in /proc/pid/maps "
+                        "(default: the executable's basename)")
+    r.add_argument("--image", help="rebuild-pe/iat-rebuild: path to the raw memory image")
+    r.add_argument("--entry-rva", default="0x0", dest="entry_rva",
+                   help="rebuild-pe: entry point RVA relative to --base")
+    r.add_argument("--sections", help="rebuild-pe: JSON file with the section layout "
+                                      "(default: one section spanning the whole image)")
+    r.add_argument("--pe", help="iat-rebuild: path to an already-rebuilt PE (from rebuild-pe) to extend")
+    r.add_argument("--iat-rva", dest="iat_rva",
+                   help="iat-rebuild: RVA of the IAT slot range the dumped code already calls through")
+    r.add_argument("--resolved", help="iat-rebuild: JSON file mapping each IAT rva to "
+                                      "\"module.dll!FunctionName\"")
+    r.add_argument("--packed", help="unpack: path to the packed executable to spawn and unpack")
+    r.add_argument("--plugin", help="unpack: packer-specific pre-OEP hook name (default: "
+                                    "generic ESP-trick OEP finder only)")
+    r.add_argument("--max-steps", type=int, default=200_000, dest="max_steps",
+                   help="unpack: single-step budget for OEP-finding before giving up")
+    r.add_argument("--summarise", "--summarize", action="store_true", dest="summarise",
+                   help="wine-run: summarize the relay trace (top APIs, last calls, anti-VM tell-tales)")
+    r.add_argument("--wine-bin", default="wine", dest="wine_bin",
+                   help="wine-run: wine binary to invoke (default: wine)")
+    r.add_argument("--timeout", type=float, default=30.0,
+                   help="wine-run: seconds to wait for the target to exit")
+    r.add_argument("--out-dir", dest="out_dir",
+                   help="docs-compile: directory to write operator.md/maintainer.md/auditor.md into")
+    r.add_argument("--base-dir", dest="base_dir",
+                   help="lab: read-only base directory the ephemeral guest overlays")
+    r.add_argument("--snapshot", dest="snapshot_path",
+                   help="lab: snapshot tarball path (snapshot action writes it, rollback reads it)")
+    r.add_argument("--table-check", dest="table_check",
+                   help="table: validation rule, e.g. '+5' (field1 == field0+5) or 'monotonic'")
     r.add_argument("--patch-bytes", dest="patch_bytes", help="patch: hex bytes to write (e.g. 9090 or c3)")
     r.add_argument("--orig-bytes", dest="orig_bytes", help="patch: expected original hex bytes to verify")
     r.add_argument("--name", help="annotate: replacement symbol name; init-project: display title")
@@ -531,6 +590,22 @@ def _add_codec(sub) -> None:
 
 
 def _add_recon(sub) -> None:
+    pc = sub.add_parser("proc", help="pattern-matched process kill that never self-matches")
+    pc.add_argument("proc_verb", nargs="?", default="kill", choices=["kill"])
+    pc.add_argument("--pattern", help="substring (or --regex pattern) to match against cmdline")
+    pc.add_argument("--regex", action="store_true", help="treat --pattern as a regex")
+    pc.add_argument("--signal", default="TERM", help="signal to send, e.g. TERM, KILL (default TERM)")
+    pc.add_argument("--yes", action="store_true",
+                    help="actually send the signal; omit for a dry-run listing")
+    pc.set_defaults(func=cmd_proc)
+
+    gh = sub.add_parser("githooks", help="pre-commit staged-file-size guard")
+    gh.add_argument("githooks_verb", nargs="?", default="check", choices=["check", "install"])
+    gh.add_argument("--path", default=".", help="repo root (default: current directory)")
+    gh.add_argument("--max-bytes", type=int, default=None, dest="max_bytes",
+                    help="block threshold in bytes (default 50 MiB)")
+    gh.set_defaults(func=cmd_githooks)
+
     r = sub.add_parser("recon", help="scoped findings ledger + reports")
     r.add_argument("recon_verb", choices=["new", "note", "finding", "list",
                                           "report", "stats"])
@@ -739,6 +814,7 @@ def _add_research(sub) -> None:
     r.add_argument("topic", nargs="?", default=None, help="research topic")
     r.add_argument("--query", "-q", help="alias for topic")
     r.add_argument("--path", default=".", help="workspace path for code evidence")
+    r.add_argument("--bin", dest="binary_path", default=None, help="optional binary path for RE string/xref evidence")
     r.add_argument("--k", "-k", type=int, default=5, help="hits per store")
     r.add_argument("--save", action="store_true", help="persist markdown dossier to XT_HOME/research")
     r.add_argument("--web", action="store_true", help="enable live web fan-out in native hub")
@@ -868,7 +944,10 @@ def build_parser() -> argparse.ArgumentParser:
                            choices=["compact", "wide", "signal"])
     ascii_cmd.set_defaults(func=cmd_ascii)
     sub.add_parser("version", help="version and paths").set_defaults(func=cmd_version)
-    sub.add_parser("doctor", help="environment probe").set_defaults(func=cmd_doctor)
+    doctor_cmd = sub.add_parser("doctor", help="environment probe")
+    doctor_cmd.add_argument("--need-bytes", type=int, default=0, dest="need_bytes",
+                            help="disk preflight: fail if free space is below this many bytes")
+    doctor_cmd.set_defaults(func=cmd_doctor)
     # Storage flags are documented as global but were root-only, so
     # "xtforge mem get --id x --db /tmp/m.db" failed with argparse exit 2.
     # SUPPRESS keeps a subparser default from clobbering the root value.

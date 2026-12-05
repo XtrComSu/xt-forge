@@ -299,11 +299,10 @@ function lastLoopMarker(messages: any): string | null {
 export default {
   id: "xt-native",
   async setup(ctx: AnyCtx) {
-    try {
-      enabled = (await ctx.storage?.get?.("taste.enabled")) !== false
-    } catch {
-      enabled = true
-    }
+    // Taste is DISARMED by default (Master's order, 2026-12-03): no rules are
+    // injected into the system prompt and no prompt text is folded into the
+    // store. Re-arm deliberately with XT_TASTE=1 in the environment.
+    enabled = process.env.XT_TASTE === "1"
 
     // --------------------------------------------------------------- loop
     // The harness owns timers; xt-forge owns the grammar and the policy, so
@@ -787,6 +786,7 @@ export default {
     // idempotent.
     let ingestQueue: Promise<unknown> = Promise.resolve()
     await ctx.session.hook("prompt", (event: any) => {
+      if (!enabled) return // taste disarmed: no learning from prompts
       const text = String(event?.prompt?.text ?? "")
       if (!text || text.length > MAX_PROMPT_CHARS) return
       const id = promptId(event)

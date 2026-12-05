@@ -42,7 +42,7 @@ class TestRePdbVerb(unittest.TestCase):
         self.skipTest("no ELF binary available")
 
     def test_pdb_rejects_non_pe(self):
-        path = ROOT / "tests" / ".." / "README.md"
+        path = ROOT / "LICENSE"
         res = self._cli("pdb", path)
         self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
         data = json.loads(res.stdout)

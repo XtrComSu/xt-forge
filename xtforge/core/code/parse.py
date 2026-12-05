@@ -24,6 +24,9 @@ LANG_BY_EXT = {
     ".rb": "ruby", ".sh": "shell", ".bash": "shell", ".zsh": "shell",
     ".md": "markdown", ".json": "json", ".yaml": "yaml", ".yml": "yaml",
     ".toml": "toml", ".sql": "sql", ".swift": "swift", ".php": "php",
+    ".lua": "luau", ".luau": "luau",
+    ".gd": "gdscript", ".tscn": "godot_scene", ".tres": "godot_scene",
+    ".cs": "csharp", ".wgsl": "wgsl", ".glsl": "glsl",
 }
 
 # language -> [(kind, pattern)], matched against the line start.
@@ -78,6 +81,32 @@ _DECL_PATTERNS: dict[str, list[tuple[str, re.Pattern[str]]]] = {
     "swift": [
         ("function", re.compile(r"^\s*(?:public\s+|private\s+|internal\s+)?(?:static\s+)?func\s+(?P<name>\w+)")),
         ("class", re.compile(r"^\s*(?:public\s+|private\s+)?(?:final\s+)?(?:class|struct|enum|protocol)\s+(?P<name>\w+)")),
+    ],
+    "luau": [
+        ("function", re.compile(r"^\s*(?:local\s+)?function\s+(?P<name>[\w.:]+)\s*\(")),
+        ("type", re.compile(r"^\s*(?:export\s+)?type\s+(?P<name>\w+)")),
+    ],
+    "gdscript": [
+        ("class", re.compile(r"^\s*class_name\s+(?P<name>\w+)")),
+        ("signal", re.compile(r"^\s*signal\s+(?P<name>\w+)")),
+        ("function", re.compile(r"^\s*(?:static\s+)?func\s+(?P<name>\w+)\s*\(")),
+        ("export", re.compile(r"^\s*@export(?:\([^)]*\))?\s+var\s+(?P<name>\w+)")),
+    ],
+    "godot_scene": [
+        ("node", re.compile(r'^\[node\s+name="(?P<name>[^"]+)"')),
+        ("resource", re.compile(r'^\[ext_resource\b[^\]]*path="(?P<name>[^"]+)"')),
+    ],
+    "csharp": [
+        ("class", re.compile(r"^\s*(?:public\s+|private\s+|internal\s+|sealed\s+|abstract\s+|partial\s+)*(?:class|struct|interface|enum|record)\s+(?P<name>\w+)")),
+        ("function", re.compile(r"^\s*(?:public\s+|private\s+|protected\s+|internal\s+|static\s+|async\s+|override\s+|virtual\s+)+[\w<>\[\]?]+\s+(?P<name>\w+)\s*\(")),
+    ],
+    "wgsl": [
+        ("function", re.compile(r"^\s*fn\s+(?P<name>\w+)")),
+        ("struct", re.compile(r"^\s*struct\s+(?P<name>\w+)")),
+    ],
+    "glsl": [
+        ("function", re.compile(r"^\s*(?:void|float|vec[234]|mat[234]|int|bool)\s+(?P<name>\w+)\s*\(")),
+        ("struct", re.compile(r"^\s*struct\s+(?P<name>\w+)")),
     ],
     "kotlin": [
         ("function", re.compile(r"^\s*(?:public\s+|private\s+|internal\s+)?(?:suspend\s+)?fun\s+(?:<[^>]*>\s+)?(?P<name>\w+)")),

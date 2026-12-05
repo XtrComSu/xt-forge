@@ -17,3 +17,7 @@ artifacts/
 *.db-shm
 *.db-wal
 .DS_Store
+
+# markdown stays local; only skills/ ships .md
+*.md
+!skills/**/*.md

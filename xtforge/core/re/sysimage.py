@@ -35,10 +35,12 @@ def pdb_types(path: str, *, limit: int = 0) -> dict:
 
 
 def functions(path: str, *, member: str | None = None, arch: str | None = None,
-              limit: int = 200) -> dict:
+              limit: int = 200, base: int | None = None) -> dict:
     options = ["--limit", str(limit)]
     if arch:
         options.extend(["--arch", arch])
+        if base is not None:
+            options.extend(["--base", hex(base)])
     result = _run("functions", path, member, options)
     try:
         from .naming import enrich_functions
@@ -62,21 +64,26 @@ def disassemble(path: str, *, member: str | None = None, arch: str | None = None
 
 
 def references(path: str, *, member: str | None = None, arch: str | None = None,
-               target: str | None = None, max_functions: int = 0, limit: int = 200) -> dict:
+               target: str | None = None, max_functions: int = 0, limit: int = 200,
+               base: int | None = None) -> dict:
     options = ["--limit", str(limit), "--max-functions", str(max_functions)]
     if arch:
         options.extend(["--arch", arch])
+        if base is not None:
+            options.extend(["--base", hex(base)])
     if target:
         options.extend(["--target", target])
     return _run("xrefs-native", path, member, options)
 
 
 def dispatch(path: str, *, member: str | None = None, arch: str | None = None,
-             target: str | None = None) -> dict:
+             target: str | None = None, base: int | None = None) -> dict:
     """Recover indirect dispatch tables (jump tables) for one function."""
     options: list[str] = []
     if arch:
         options.extend(["--arch", arch])
+        if base is not None:
+            options.extend(["--base", hex(base)])
     options.extend(["--target", target or ""])
     return _run("dispatch-native", path, member, options)
 

@@ -125,6 +125,64 @@ def cmd_code(args):
     from ..core.code import parse as codeparse
     verb = args.code_verb
     path = getattr(args, "path_flag", None) or args.path or (args.value if verb not in ("refs", "graph", "callers", "trace") else None) or "."
+    if verb == "profile":
+        from ..core.code.domain import comprehend_project
+        info = comprehend_project(path)
+        return _out(args, info, json.dumps(info, indent=2), code=0 if info.get("ok") else 1)
+    if verb == "scaffold":
+        from ..core.code.domain import scaffold_domain
+        kind = getattr(args, "kind", "game_roblox") or "game_roblox"
+        info = scaffold_domain(kind, path, name=getattr(args, "name", None) or "app")
+        return _out(args, info, json.dumps(info, indent=2), code=0 if info.get("ok") else 1)
+    if verb == "ui-plan":
+        from ..core.code.roblox_ui import plan_roblox_ui
+        ui_name = args.value or getattr(args, "name", None) or "App"
+        kind = getattr(args, "kind", "shop") or "shop"
+        info = plan_roblox_ui(ui_name, kind=kind if kind != "game_roblox" else "shop")
+        return _out(args, info, json.dumps(info, indent=2), code=0 if info.get("ok") else 1)
+    if verb == "ui-emit":
+        from ..core.code.roblox_ui import emit_roblox_ui_luau, plan_roblox_ui
+        ui_name = args.value or getattr(args, "name", None) or "App"
+        kind = getattr(args, "kind", "shop") or "shop"
+        bp = plan_roblox_ui(ui_name, kind=kind if kind != "game_roblox" else "shop")
+        emitted = emit_roblox_ui_luau(bp)
+        out_p = getattr(args, "out", None)
+        if out_p:
+            Path(out_p).parent.mkdir(parents=True, exist_ok=True)
+            Path(out_p).write_text(emitted["module_luau"], encoding="utf-8")
+        info = {"ok": True, "name": ui_name, "out": out_p, **emitted}
+        return _out(args, info, emitted["module_luau"])
+    if verb == "ui-audit":
+        from ..core.code.roblox_ui import audit_roblox_ui
+        target = args.path or args.value or "."
+        info = audit_roblox_ui(target)
+        return _out(args, info, json.dumps(info, indent=2), code=0 if info.get("ok") else 1)
+    if verb == "ui-emulate":
+        from ..core.code.roblox_ui import emulate_ui_layout, plan_roblox_ui, render_ui_preview_svg
+        ui_name = args.value or getattr(args, "name", None) or "App"
+        kind = getattr(args, "kind", "shop") or "shop"
+        bp = plan_roblox_ui(ui_name, kind=kind if kind != "game_roblox" else "shop")
+        emu = emulate_ui_layout(bp, viewport="all")
+        svg = render_ui_preview_svg(bp, emu, viewport_name="desktop")
+        out_p = getattr(args, "out", None)
+        if out_p:
+            Path(out_p).parent.mkdir(parents=True, exist_ok=True)
+            Path(out_p).write_text(svg, encoding="utf-8")
+        info = {**emu, "preview_svg": out_p}
+        return _out(args, info, json.dumps(info, indent=2), code=0 if info.get("ok") else 1)
+    if verb == "ui-templates":
+        from ..core.code.ui_designer import list_ui_templates
+        info = list_ui_templates()
+        return _out(args, info, json.dumps(info, indent=2))
+    if verb == "ui-design":
+        from ..core.code.ui_designer import design_multi_ui
+        ui_name = args.value or getattr(args, "name", None) or "App"
+        kind = getattr(args, "kind", "shop") or "shop"
+        fw = getattr(args, "framework", "roblox") or "roblox"
+        out_dir = getattr(args, "out", None) or "."
+        tpl = kind if kind != "game_roblox" else "shop"
+        info = design_multi_ui(ui_name, framework=fw, template=tpl, out_dir=out_dir)
+        return _out(args, info, json.dumps(info, indent=2), code=0 if info.get("ok") else 1)
     if verb == "symbols":
         info = codeparse.symbols(path)
         human = "\n".join(
@@ -262,7 +320,7 @@ def cmd_version(args):
 
 def cmd_doctor(args):
     from ..core import diagnostics
-    checks = diagnostics.checks()
+    checks = diagnostics.checks(required_bytes=int(getattr(args, "need_bytes", 0) or 0))
     return _out(args, checks, json.dumps(checks, indent=2, default=str))
 
 

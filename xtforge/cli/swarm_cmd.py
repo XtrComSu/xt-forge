@@ -30,10 +30,13 @@ def cmd_swarm(args: Any) -> int:
         res = map_functions(target, workers=workers)
         if not res.get("ok"):
             return _out(args, res, f"error: {res.get('err')}", code=1)
-        lines = [f"Swarm Map for {res.get('path')}: {res.get('function_count')} functions (avg complexity: {res.get('average_complexity')})"]
+        lines = [f"Swarm Map for {res.get('path')}: {res.get('function_count')} functions "
+                 f"(source: {res.get('function_source', '?')}, avg complexity: {res.get('average_complexity')})"]
         lines.append("  Hottest Functions:")
         for fn in res.get("hottest_functions", []):
-            lines.append(f"    {fn['name']:<24} {fn.get('rva') or 'N/A':<10} {fn['blocks']:>3} blocks  complexity:{fn['complexity']}")
+            rva = fn.get("rva")
+            rva_str = hex(rva) if isinstance(rva, int) else "N/A"
+            lines.append(f"    {fn['name']:<24} {rva_str:<10} {fn['blocks']:>3} blocks  complexity:{fn['complexity']}")
         return _out(args, res, "\n".join(lines))
 
     elif verb == "solve":

@@ -108,7 +108,7 @@ def inspect_ipa(path: str | Path) -> dict[str, Any]:
                             tf.write(chunk)
                     tf.flush()
                     try:
-                        macho_report = inspect_macho_deep(tf.name, limit=20)
+                        macho_report = inspect_macho_deep(tf.name, func_limit=20)
                         codesign_report = inspect_macho_codesign(tf.name)
                     except Exception as exc:
                         macho_report = {"ok": False, "error": str(exc)}

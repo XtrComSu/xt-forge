@@ -13,6 +13,7 @@ def cmd_research(args):
     res = rmod.run_research(
         topic,
         root=getattr(args, "path", None) or ".",
+        binary_path=getattr(args, "binary_path", None),
         k=int(getattr(args, "k", 5) or 5),
         save_dossier=bool(getattr(args, "save", False)),
     )

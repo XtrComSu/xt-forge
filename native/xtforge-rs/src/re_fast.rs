@@ -341,7 +341,7 @@ pub fn run(p: &Parsed) -> Option<i32> {
                     blocks.push(json!({"offset": format!("0x{:x}", idx * block_size), "entropy": be, "verdict": if be >= 7.2 { "high" } else { "ok" }}));
                 }
             }
-            Some(util::out(p, &json!({"ok": true, "path": canon.to_string_lossy(), "bytes": data.len(), "entropy": ent, "verdict": verdict, "blocks": blocks, "engine": "rust"}), None))
+            Some(util::out(p, &json!({"ok": true, "path": canon.to_string_lossy(), "bytes": data.len(), "entropy": ent, "verdict": verdict, "blocks": blocks, "tool_engine": "rust"}), None))
         }
         "strings" if p.fbool("xor") => {
             let raw = p.fstr("path").or_else(|| p.pos(0).map(String::from))?;

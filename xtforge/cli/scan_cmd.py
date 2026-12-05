@@ -670,6 +670,10 @@ def cmd_re(args):
         "uefi-extract", "uefi-patch", "bios-info", "boot-image",
         "uefi-capsule", "uefi-ifr", "android-img",
         "android-rom", "android-logcat", "android-adb",
+        "note", "falsify", "review", "table", "campaign", "guards",
+        "sig-id", "manifest-verify", "diff-image", "evidence-graph",
+        "patch-run", "rebuild-pe", "iat-rebuild", "unpack", "wine-run", "docs-compile",
+        "lab",
     ):
         target_bin = args.value or args.path
         off = int(str(getattr(args, "offset", None) or "0"), 0)
@@ -771,17 +775,222 @@ def cmd_re(args):
         elif verb == "android-adb":
             from ..core.re.android_rom import inspect_adb_device
             res = inspect_adb_device(target_bin)
+        elif verb == "note":
+            from ..core.re.notepad import add_note, list_notes
+            flash_base = getattr(args, "flash_base", None)
+            db_path = getattr(args, "db", None)
+            if args.value in (None, "list"):
+                res = list_notes(binary_path=args.path, flash_base=flash_base, db_path=db_path)
+            else:
+                res = add_note(
+                    str(args.value),
+                    status=getattr(args, "status", "inferred") or "inferred",
+                    binary_path=args.path,
+                    va=getattr(args, "va", None),
+                    evidence=getattr(args, "evidence", "") or "",
+                    verified_by=getattr(args, "verified_by", "") or "",
+                    pin=bool(getattr(args, "pin", False)),
+                    supersedes=getattr(args, "supersedes", None),
+                    flash_base=flash_base,
+                    db_path=db_path,
+                )
+        elif verb == "falsify":
+            from ..core.re.notepad import falsify_claim
+            res = falsify_claim(
+                str(args.value or ""),
+                evidence=getattr(args, "evidence", "") or "",
+                binary_path=args.path,
+                va=getattr(args, "va", None),
+                supersedes=getattr(args, "supersedes", None),
+                flash_base=getattr(args, "flash_base", None),
+                db_path=getattr(args, "db", None),
+            )
+        elif verb == "evidence-graph":
+            from ..core.re.notepad import evidence_graph
+            res = evidence_graph(target_bin, db_path=getattr(args, "db", None))
+        elif verb == "rebuild-pe":
+            from ..core.re.rebuildpe import rebuild_pe
+            image = getattr(args, "image", None)
+            base_arg = getattr(args, "base", None)
+            if not image or base_arg is None:
+                res = {"ok": False, "error": "usage: xtforge re rebuild-pe <out.exe> "
+                                             "--image <raw.bin> --base <hex> [--entry-rva <hex>] "
+                                             "[--sections <layout.json>]"}
+            else:
+                sections = None
+                sections_file = getattr(args, "sections", None)
+                if sections_file:
+                    sections = json.loads(Path(sections_file).read_text())
+                res = rebuild_pe(
+                    image, int(base_arg), target_bin,
+                    sections=sections,
+                    entry_rva=int(str(getattr(args, "entry_rva", "0x0") or "0x0"), 0),
+                )
+        elif verb == "iat-rebuild":
+            from ..core.re.rebuildpe import iat_rebuild
+            pe_in = getattr(args, "pe", None)
+            iat_rva = getattr(args, "iat_rva", None)
+            resolved_file = getattr(args, "resolved", None)
+            if not pe_in or iat_rva is None or not resolved_file:
+                res = {"ok": False, "error": "usage: xtforge re iat-rebuild <out.exe> --pe <base.exe> "
+                                             "--iat-rva <hex> --resolved <mapping.json>"}
+            else:
+                resolved = json.loads(Path(resolved_file).read_text())
+                res = iat_rebuild(pe_in, target_bin, iat_rva=int(str(iat_rva), 0), resolved=resolved)
+        elif verb == "patch-run":
+            from ..core.re.patchrun import patch_run
+            patch_file = getattr(args, "patch_file", None)
+            if not patch_file:
+                res = {"ok": False, "error": "usage: xtforge re patch-run <exe> --patch-file <p.json> "
+                                             "[--when suspended|after-window] [--window SECONDS]"}
+            else:
+                trailing = ([str(args.path)] if getattr(args, "path", None) else []) + \
+                           [str(x) for x in (getattr(args, "extra", []) or [])]
+                argv = [str(target_bin), *trailing]
+                res = patch_run(
+                    argv, patch_file,
+                    when=getattr(args, "when", "suspended") or "suspended",
+                    window_s=float(getattr(args, "window_s", 1.0) or 1.0),
+                    module_hint=getattr(args, "module_hint", None),
+                )
+        elif verb == "unpack":
+            from ..core.re.unpack import unpack
+            target = getattr(args, "packed", None)
+            if not target:
+                res = {"ok": False, "error": "usage: xtforge re unpack <out.exe> --packed <packed-exe> "
+                                             "[--plugin NAME] [--iat-rva <hex> --resolved <mapping.json>] "
+                                             "[--max-steps N]"}
+            else:
+                resolved = None
+                resolved_file = getattr(args, "resolved", None)
+                if resolved_file:
+                    resolved = json.loads(Path(resolved_file).read_text())
+                iat_rva = getattr(args, "iat_rva", None)
+                res = unpack(
+                    [target], target_bin,
+                    plugin=getattr(args, "plugin", None),
+                    module_hint=getattr(args, "module_hint", None),
+                    max_steps=int(getattr(args, "max_steps", 200_000) or 200_000),
+                    iat_rva=int(str(iat_rva), 0) if iat_rva is not None else None,
+                    resolved=resolved,
+                )
+        elif verb == "wine-run":
+            from ..core.re.winerun import run_under_wine
+            trailing = ([str(args.path)] if getattr(args, "path", None) else []) + \
+                       [str(x) for x in (getattr(args, "extra", []) or [])]
+            argv = [str(target_bin), *trailing]
+            res = run_under_wine(
+                argv,
+                timeout=float(getattr(args, "timeout", 30.0) or 30.0),
+                wine_bin=getattr(args, "wine_bin", "wine") or "wine",
+            )
+        elif verb == "lab":
+            from ..core.re import lab as _lab
+            action = getattr(args, "value", None)
+            guest_dir = getattr(args, "path", None)
+            base_dir = getattr(args, "base_dir", None)
+            snap = getattr(args, "snapshot_path", None)
+            extra_argv = [str(x) for x in (getattr(args, "extra", []) or [])]
+            if not action or not guest_dir:
+                res = {"ok": False, "error": "usage: xtforge re lab <create|run|snapshot|rollback|destroy> "
+                                             "<guest-dir> [--base-dir <dir>] [--snapshot <tar>] [-- argv...]"}
+            elif action == "create":
+                res = (_lab.create_guest(base_dir, guest_dir) if base_dir
+                      else {"ok": False, "error": "create needs --base-dir"})
+            elif action == "run":
+                res = (_lab.run_in_guest(base_dir, guest_dir, extra_argv) if base_dir and extra_argv
+                      else {"ok": False, "error": "run needs --base-dir and a trailing command"})
+            elif action == "snapshot":
+                res = (_lab.snapshot_guest(guest_dir, snap) if snap
+                      else {"ok": False, "error": "snapshot needs --snapshot <tar-path>"})
+            elif action == "rollback":
+                res = _lab.rollback_guest(guest_dir, snap)
+            elif action == "destroy":
+                res = _lab.destroy_guest(guest_dir)
+            else:
+                res = {"ok": False, "error": f"unknown lab action: {action!r} "
+                                             f"(create|run|snapshot|rollback|destroy)"}
+        elif verb == "docs-compile":
+            from ..core.re.doccompiler import compile_docs
+            out_dir = getattr(args, "out_dir", None)
+            if not out_dir:
+                res = {"ok": False, "error": "usage: xtforge re docs-compile <bin> --out-dir <dir> "
+                                             "[--name TITLE]"}
+            else:
+                res = compile_docs(
+                    target_bin, out_dir=out_dir,
+                    title=getattr(args, "name", "") or "",
+                    flash_base=getattr(args, "flash_base", None),
+                    db_path=getattr(args, "db", None),
+                )
+        elif verb == "review":
+            from ..core.re.notepad import review_evidence
+            res = review_evidence(
+                target_bin,
+                header_path=getattr(args, "header", None),
+                flash_base=getattr(args, "flash_base", None),
+                db_path=getattr(args, "db", None),
+            )
+        elif verb == "table":
+            from ..core.re.table import validate_table
+            shp = getattr(args, "shape", None)
+            if not shp:
+                res = {"ok": False, "error": "usage: xtforge re table <bin> --offset <addr> "
+                                              "--shape u32x2 [--table-check '+5'|monotonic]"}
+            else:
+                res = validate_table(
+                    target_bin,
+                    offset=getattr(args, "offset", None) or 0,
+                    shape=shp,
+                    count=int(getattr(args, "limit", 0) or 0),
+                    check=getattr(args, "table_check", None),
+                )
+        elif verb == "campaign":
+            from ..core.re.notepad import campaign_report
+            res = campaign_report(
+                target_bin,
+                title=getattr(args, "name", "") or "",
+                out_path=getattr(args, "out", None),
+                flash_base=getattr(args, "flash_base", None),
+                db_path=getattr(args, "db", None),
+            )
+        elif verb == "guards":
+            from ..core.re.guards import locate_guard
+            err = getattr(args, "error_string", None) or getattr(args, "target", None) or ""
+            if not err:
+                res = {"ok": False, "error": "usage: xtforge re guards <bin> --error-string <text>"}
+            else:
+                res = locate_guard(target_bin, err)
+        elif verb == "sig-id":
+            from ..core.re.sigid import identify_signature
+            res = identify_signature(target_bin)
+        elif verb == "manifest-verify":
+            from ..core.re.manifest import verify_manifest
+            root = getattr(args, "root", None)
+            if not root:
+                res = {"ok": False, "error": "usage: xtforge re manifest-verify <manifest.json> --root <dir>"}
+            else:
+                res = verify_manifest(target_bin, root)
+        elif verb == "diff-image":
+            from ..core.re.imagediff import diff_image
+            second = args.path or (getattr(args, "extra", None) or [None])[0]
+            if not second:
+                res = {"ok": False, "error": "usage: xtforge re diff-image <before> <after>"}
+            else:
+                res = diff_image(target_bin, second)
         else:
             from ..core.re.til import TIL_STRUCTS
             from ..core.re.export_sdk import export_cpp_header
             st = TIL_STRUCTS.get(str(args.value or "lua_TValue"), TIL_STRUCTS["lua_TValue"])
             res = {"ok": True, "header": export_cpp_header(str(args.value or "lua_TValue"), st["fields"], st["size"])}
-        return _out(args, res, json.dumps(res, indent=2), code=0 if res.get("ok") else 1)
+        human = res.get("markdown", json.dumps(res, indent=2)) if verb == "campaign" else json.dumps(res, indent=2)
+        return _out(args, res, human, code=0 if res.get("ok") else 1)
 
     # Handle 'pe' and 'annotate' subverb routing: e.g. xtforge re annotate rename <path>
     pe_subverb = "info"
     ann_subverb = "list"
     bm_subverb = "list"
+    onnx_subverb = "inventory"
     if verb == "bookmarks":
         # `re bookmarks <sub> <path> [address]` follows the same shape as `annotate`
         # so that an address is a positional, not a flag: at the prompt, the address
@@ -811,6 +1020,10 @@ def cmd_re(args):
         else:
             pe_subverb = "info"
             path = args.path or args.value
+    elif verb == "onnx":
+        onnx_subverb = args.value if args.value in ("inventory", "info") else "inventory"
+        extra = getattr(args, "extra", []) or []
+        path = args.path or (extra[0] if extra else None)
     elif verb == "annotate":
         if args.value in ("rename", "comment", "type", "list", "export"):
             ann_subverb = args.value
@@ -1653,10 +1866,13 @@ def cmd_re(args):
             if verb == "ioc":
                 res = renative.ioc(path)
             elif verb == "disasm":
+                base = getattr(args, "base", None)
                 res = renative.disasm(path, symbol=getattr(args, "symbol", None),
                                       start=getattr(args, "start", None),
                                       count=getattr(args, "count", 60),
-                                      section=getattr(args, "section", None))
+                                      section=getattr(args, "section", None),
+                                      base=base,
+                                      arch=getattr(args, "arch", None) or "x64")
             else:
                 res = renative.graph(path)
         elif verb == "pe":
@@ -1813,6 +2029,9 @@ def cmd_re(args):
         elif verb == "crash":
             from ..core.re.crash import parse_crash
             res = parse_crash(path)
+        elif verb == "onnx":
+            from ..core.re.onnx_inventory import inventory as onnx_inventory, inspect_onnx
+            res = onnx_inventory(path) if onnx_subverb == "inventory" else inspect_onnx(path)
         elif verb == "annotate":
             from ..core.re.annotate import annotate
             # --target is the flag every other re verb uses for an address, while
@@ -1891,7 +2110,7 @@ def cmd_re(args):
                 res = sober_re.inspect_elf_deep(path)
             elif verb == "deep-macho":
                 from ..core.re import macho_deep
-                res = macho_deep.inspect_macho_deep(path, arch=getattr(args, "arch", "") or "", limit=getattr(args, "limit", 50) or 50)
+                res = macho_deep.inspect_macho_deep(path, arch=getattr(args, "arch", "") or "", func_limit=getattr(args, "limit", 50) or 50)
             elif verb == "deep":
                 with open(path, "rb") as _fh:
                     _m = _fh.read(4)
@@ -1904,7 +2123,7 @@ def cmd_re(args):
                     res = {"ok": True, "path": str(path), **_pe.info(), "rich": pe_extra.inspect_pe_rich(path), "overlay": pe_extra.inspect_pe_overlay(path)}
                 else:
                     from ..core.re import macho_deep
-                    res = macho_deep.inspect_macho_deep(path, arch=getattr(args, "arch", "") or "", limit=getattr(args, "limit", 50) or 50)
+                    res = macho_deep.inspect_macho_deep(path, arch=getattr(args, "arch", "") or "", func_limit=getattr(args, "limit", 50) or 50)
             elif verb == "codesign":
                 from ..core.re import macho_deep
                 res = macho_deep.inspect_macho_codesign(path, arch=getattr(args, "arch", "") or "")
@@ -1982,13 +2201,7 @@ def cmd_re(args):
             else:
                 res = {"ok": False, "err": f"unknown ida subcommand: {sub}"}
         elif verb == "borer":
-            from ..adapters.ghidra_mcp import STATE as _GSTATE
-            # `re borer <binary> [sub]` — the binary is the argument people actually pass, and
-            # the subcommand is optional. The original read `args.value` as the subcommand
-            # unconditionally, so `re borer ./a.out` invoked `borer ./a.out ""` and failed with
-            # an empty result while looking like the tool was broken. Decide by shape: a first
-            # argument that is one of borer's own subcommands is a subcommand, anything else is
-            # the target.
+            from ..core.re.native_engine import dispatch_native
             extra = [str(x) for x in (getattr(args, "extra", []) or [])]
             first = (args.value or "").strip()
             second = (args.path or "").strip()
@@ -1997,20 +2210,13 @@ def cmd_re(args):
             else:
                 sub, target_path = (second or "info"), first
                 if second and second not in BORER_SUBCOMMANDS:
-                    # `re borer <sub> <binary>` is still honoured when the second positional
-                    # is clearly a path rather than a subcommand.
                     sub, target_path = first, second
-            if not _GSTATE.borer_bin:
-                res = {"ok": False, "err": "borer binary not found",
-                       "hint": "install borer or set XT_BORER_BIN"}
-            elif not target_path:
-                res = {"ok": False, "err": "borer needs a binary path",
+            if not target_path:
+                res = {"ok": False, "err": "native RE engine needs a binary path",
                        "usage": "xtforge re borer <binary> [subcommand]",
                        "subcommands": sorted(BORER_SUBCOMMANDS)}
             else:
-                out = _GSTATE.run_borer_cli(sub, target_path, *extra)
-                res = {"ok": bool(out), "subcommand": sub, "path": target_path,
-                       "output": out or "", "engine": "borer"}
+                res = dispatch_native(sub, target_path, *extra, base=getattr(args, "base", None))
         else:
             return _out(args, {"ok": False, "error": f"unknown verb: {verb}"},
                         f"error: unknown verb {verb}", code=2)
@@ -3395,7 +3601,7 @@ def cmd_re(args):
             if res.get("truncated"):
                 lines.append("  WARNING     capture is truncated")
             human = "\n".join(lines)
-    elif verb in ("annotate", "asar", "netcap", "apk", "dex", "decompile", "trace", "triage", "deep-elf", "deep-macho", "deep", "codesign", "sigscan", "ipa", "anchors", "slice", "live-probe", "rbxm", "ida", "borer"):
+    elif verb in ("annotate", "asar", "netcap", "apk", "dex", "decompile", "trace", "triage", "deep-elf", "deep-macho", "deep", "codesign", "sigscan", "ipa", "anchors", "slice", "live-probe", "rbxm", "ida", "borer", "onnx"):
         human = res.get("output") or res.get("script") or res.get("code") or res.get("pseudocode") or (
             f"{verb} ok={res.get('ok')} count={res.get('count', res.get('chunk_count', len(res.get('files', res.get('annotations', res.get('warnings', []))))))}"
         )

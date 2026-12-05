@@ -115,8 +115,12 @@ func RecoverDispatch(filename string, opts DispatchOptions) (DispatchResult, err
 		return DispatchResult{}, err
 	}
 	var result DispatchResult
-	_, err := analyzeFile(filename, opts.Member, true, func(r io.ReaderAt, info OverviewResult) error {
-		image, err := selectNativeImage(info.Images, opts.Arch)
+	visit := func(r io.ReaderAt, info OverviewResult) error {
+		filterArch := opts.Arch
+		if opts.Raw || opts.Base != 0 {
+			filterArch = ""
+		}
+		image, err := selectNativeImage(info.Images, filterArch)
 		if err != nil {
 			return err
 		}
@@ -188,7 +192,18 @@ func RecoverDispatch(filename string, opts DispatchOptions) (DispatchResult, err
 			return fmt.Errorf("no functions to analyse in this image")
 		}
 		return nil
-	})
+	}
+
+	var err error
+	if opts.Raw || opts.Base != 0 {
+		spec, specErr := ParseRawSpec(opts.Arch, opts.Base)
+		if specErr != nil {
+			return DispatchResult{}, specErr
+		}
+		_, err = analyzeFileWithSpec(filename, opts.Member, true, visit, &spec)
+	} else {
+		_, err = analyzeFile(filename, opts.Member, true, visit)
+	}
 	if err != nil {
 		return DispatchResult{}, err
 	}
@@ -208,6 +223,11 @@ type DispatchOptions struct {
 	Member string
 	Arch   string
 	Target string
+	// Base, when non-zero (or Raw is set), makes Arch the architecture of a
+	// headerless flat image loaded at this address (issues.md §2 item 1 `re raw
+	// --base`) instead of a filter over a universal binary's slices.
+	Base uint64
+	Raw  bool
 }
 
 // DispatchResult reports recovered dispatch tables for one function.

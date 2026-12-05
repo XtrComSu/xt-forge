@@ -66,6 +66,26 @@ func Functions(filename, member, arch string, limit int) (FunctionsResult, error
 	if err != nil {
 		return FunctionsResult{}, err
 	}
+	return buildFunctionsResult(result, arch, limit)
+}
+
+// FunctionsWithRaw indexes functions in a headerless flat image loaded at `base`,
+// the same raw-image path Overview already has via OverviewWithRaw (issues.md §2
+// item 1 `re raw --base`, threaded through to functions/xrefs-native/dispatch-native
+// so a raw image isn't a second-class citizen only `overview` can see).
+func FunctionsWithRaw(filename, member, arch string, base uint64, limit int) (FunctionsResult, error) {
+	spec, err := ParseRawSpec(arch, base)
+	if err != nil {
+		return FunctionsResult{}, err
+	}
+	result, err := analyzeFileWithSpec(filename, member, true, nil, &spec)
+	if err != nil {
+		return FunctionsResult{}, err
+	}
+	return buildFunctionsResult(result, "", limit)
+}
+
+func buildFunctionsResult(result OverviewResult, arch string, limit int) (FunctionsResult, error) {
 	if limit <= 0 {
 		limit = 200
 	}

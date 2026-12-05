@@ -26,6 +26,11 @@ type ReferenceOptions struct {
 	Target       string
 	MaxFunctions int
 	Limit        int
+	// Base, when non-zero (or Raw is set), makes `Arch` the architecture of a
+	// headerless flat image loaded at this address instead of a filter over a
+	// universal binary's slices (issues.md §2 item 1 `re raw --base`).
+	Base uint64
+	Raw  bool
 }
 
 type CrossReference struct {
@@ -147,8 +152,12 @@ func References(filename string, options ReferenceOptions) (ReferenceIndex, erro
 	if options.Limit == 0 {
 		options.Limit = 200
 	}
-	_, err := analyzeFile(filename, options.Member, true, func(r io.ReaderAt, info OverviewResult) error {
-		image, err := selectNativeImage(info.Images, options.Arch)
+	visit := func(r io.ReaderAt, info OverviewResult) error {
+		filterArch := options.Arch
+		if options.Raw || options.Base != 0 {
+			filterArch = ""
+		}
+		image, err := selectNativeImage(info.Images, filterArch)
 		if err != nil {
 			return err
 		}
@@ -167,7 +176,18 @@ func References(filename string, options ReferenceOptions) (ReferenceIndex, erro
 		slice := io.NewSectionReader(r, int64(image.SliceOffset), int64(image.fileSize))
 		scanReferences(slice, image, options, &out)
 		return nil
-	})
+	}
+
+	var err error
+	if options.Raw || options.Base != 0 {
+		spec, specErr := ParseRawSpec(options.Arch, options.Base)
+		if specErr != nil {
+			return out, specErr
+		}
+		_, err = analyzeFileWithSpec(filename, options.Member, true, visit, &spec)
+	} else {
+		_, err = analyzeFile(filename, options.Member, true, visit)
+	}
 	return out, err
 }
 

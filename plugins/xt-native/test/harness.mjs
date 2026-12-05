@@ -28,15 +28,22 @@ let importCounter = 0
  * xt-forge CLI, so a temp directory means the test never touches the real
  * profile.
  */
-export async function makeHarness({ xtHome, keepHome = false, python } = {}) {
+export async function makeHarness({ xtHome, keepHome = false, python, taste = "1" } = {}) {
   const home = xtHome ?? mkdtempSync(join(tmpdir(), "xt-native-"))
   const previous = {
     XT_HOME: process.env.XT_HOME,
     XT_FORGE_ROOT: process.env.XT_FORGE_ROOT,
     XT_PYTHON: process.env.XT_PYTHON,
+    XT_TASTE: process.env.XT_TASTE,
   }
   process.env.XT_HOME = home
   process.env.XT_FORGE_ROOT = REPO_ROOT
+  // Taste is disarmed by default in the shipped plugin (XT_TASTE=1 re-arms
+  // it); these tests are about the learning mechanics, not that policy, so
+  // the harness arms it by default. Pass `taste: undefined` to test the
+  // disarmed default itself.
+  if (taste === undefined) delete process.env.XT_TASTE
+  else process.env.XT_TASTE = taste
   // A bogus interpreter is how the degradation test makes xt-forge
   // unavailable on purpose.
   if (python) process.env.XT_PYTHON = python

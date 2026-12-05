@@ -40,7 +40,7 @@ GO_TARGETS = {
 
 # Directories and files every bundle carries.
 PAYLOAD = ("xtforge", "adapters", "bin", "docs", "skills", "integrations", "engines",
-           "README.md", "CHANGELOG.md", "LICENSE", "VERSION", "pyproject.toml", "uv.lock")
+           "LICENSE", "VERSION", "pyproject.toml", "uv.lock")
 WINDOWS_LAUNCHER = "bin/xtforge.cmd"
 POSIX_LAUNCHER = "bin/xtforge"
 

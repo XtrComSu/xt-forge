@@ -49,6 +49,15 @@ KNOWN_VERBS = frozenset({
     "guidance", "workflows", "guide", "cdp", "dex-search", "dex-refs", "hap", "model", "gdb",
     "deps", "vulns", "cve-scan", "remediate", "cve-info", "consts", "stress",
     "codesign", "deep-macho", "deep", "sigscan", "ipa",
+    # Native-engine + notepad verbs (xtforge/cli/__init__.py re_verb choices).
+    "abi-classify", "android-adb", "android-img", "android-logcat", "android-rom",
+    "antianalysis", "asserts", "bios-info", "boot-image", "clr", "crypto", "diverge",
+    "drift", "elf-deep", "emulate", "export-sdk", "falsify", "fieldrefs", "grep-index",
+    "hashes", "macho-deep", "note", "pe-deep", "qt", "review", "shape", "sig", "solve",
+    "stackstrings", "taint", "til", "uefi-capsule", "uefi-extract", "uefi-ifr", "uefi-patch",
+    "table", "campaign", "guards", "sig-id", "manifest-verify", "diff-image", "onnx",
+    "evidence-graph", "patch-run", "rebuild-pe", "iat-rebuild", "unpack", "wine-run",
+    "docs-compile", "lab",
 })
 
 # A step is (verb, purpose, what-the-result-tells-you). Every field is required: a purpose with

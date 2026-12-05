@@ -362,8 +362,17 @@ func handleRE(args []string) int {
 		return printJSON(result)
 	case "functions":
 		filePath = flagStr(args[1:], "--path", filePath)
-		result, err := sysimage.Functions(filePath, flagStr(args[1:], "--member", ""),
-			flagStr(args[1:], "--arch", ""), flagInt(args[1:], "--limit", 200))
+		fnArch := flagStr(args[1:], "--arch", "")
+		fnBase := flagUint(args[1:], "--base", 0)
+		var result sysimage.FunctionsResult
+		var err error
+		if fnBase != 0 {
+			result, err = sysimage.FunctionsWithRaw(filePath, flagStr(args[1:], "--member", ""),
+				fnArch, fnBase, flagInt(args[1:], "--limit", 200))
+		} else {
+			result, err = sysimage.Functions(filePath, flagStr(args[1:], "--member", ""),
+				fnArch, flagInt(args[1:], "--limit", 200))
+		}
 		if err != nil {
 			return printError(err.Error())
 		}
@@ -387,6 +396,7 @@ func handleRE(args []string) int {
 			Target:       flagStr(rest, "--target", ""),
 			MaxFunctions: flagInt(rest, "--max-functions", 0),
 			Limit:        flagInt(rest, "--limit", 0),
+			Base:         flagUint(rest, "--base", 0),
 		})
 		if err != nil {
 			return printError(err.Error())
@@ -398,6 +408,7 @@ func handleRE(args []string) int {
 			Member: flagStr(rest, "--member", ""),
 			Arch:   flagStr(rest, "--arch", ""),
 			Target: flagStr(rest, "--target", ""),
+			Base:   flagUint(rest, "--base", 0),
 		})
 		if err != nil {
 			return printError(err.Error())

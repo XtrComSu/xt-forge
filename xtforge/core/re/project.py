@@ -9,12 +9,12 @@ from pathlib import Path
 from ..route import guard
 
 _TEMPLATE_FILES = {
-    "README.md": "README.md",
-    "CONTRIBUTING.md": "CONTRIBUTING.md",
+    "README.md.tpl": "README.md",
+    "CONTRIBUTING.md.tpl": "CONTRIBUTING.md",
     "gitignore.txt": ".gitignore",
-    "finding.md": ".github/ISSUE_TEMPLATE/finding.md",
-    "pull_request_template.md": ".github/pull_request_template.md",
-    "REPORT.md": "docs/REPORT.md",
+    "finding.md.tpl": ".github/ISSUE_TEMPLATE/finding.md",
+    "pull_request_template.md.tpl": ".github/pull_request_template.md",
+    "REPORT.md.tpl": "docs/REPORT.md",
     "showcase.gif": "docs/assets/showcase.gif",
     "activity.svg": "docs/assets/activity.svg",
     "demo.c": "fixtures/demo.c",

@@ -86,7 +86,7 @@ def ioc(path: str | Path) -> dict[str, Any]:
     findings: dict[str, list[str]] = {
         "urls": [], "ips": [], "domains": [], "emails": [], "hashes": [],
         "cves": [], "windows_paths": [], "linux_paths": [],
-        "registry_keys": [], "credential_urls": [],
+        "registry_keys": [], "credential_urls": [], "domains_low_confidence": [],
     }
 
     def add(kind: str, value: str, limit: int = 40) -> None:
@@ -94,8 +94,11 @@ def ioc(path: str | Path) -> dict[str, Any]:
         if value not in bucket and len(bucket) < limit:
             bucket.append(value)
 
+    url_hosts: set[str] = set()
     for match in URL.finditer(text):
         add("urls", match.group(0))
+        host = re.sub(r"^\w+://", "", match.group(0)).split("/")[0].split(":")[0].lower()
+        url_hosts.add(host)
     # Credentials leak into db:// and custom schemes too. The password is
     # masked on the way out: an IOC report must not become a secret store.
     cred_spans: list[tuple[int, int]] = []
@@ -111,10 +114,27 @@ def ioc(path: str | Path) -> dict[str, Any]:
         value = match.group(0)
         if not value.startswith(("0.", "255.255.", "127.")):
             add("ips", value)
+    # A bare `label.tld` token out of a strings dump is cheap to fabricate by
+    # accident — a run of high-entropy ciphertext that happens to decode as
+    # printable ASCII routinely contains a "." followed by two letters that
+    # match a real TLD (this is exactly how `j.cn`, `z.ru`, `pl.io`, `wg.ru`
+    # got reported as "domains" against pure ciphertext). A domain backed by
+    # a URL scheme, a `www.` label, or a following path/port is a real
+    # reference; anything else is a leaned-on coincidence, not a finding.
     for match in DOMAIN.finditer(text):
         value = match.group(0).lower()
-        if value not in SKIP_DOMAINS:
+        if value in SKIP_DOMAINS:
+            continue
+        end = match.end()
+        has_context = (
+            value in url_hosts
+            or value.startswith("www.")
+            or text[end:end + 1] in ("/", ":")
+        )
+        if has_context:
             add("domains", value)
+        else:
+            add("domains_low_confidence", value)
     for match in EMAIL.finditer(text):
         if inside_credentials(match.start()):
             continue          # that "address" is the password half of a URL
@@ -135,7 +155,9 @@ def ioc(path: str | Path) -> dict[str, Any]:
             "counts": counts, "total": sum(counts.values()),
             "findings": findings,
             "note": ("indicators are leads, not verdicts: confirm before "
-                     "acting on any of them")}
+                     "acting on any of them; domains_low_confidence had no "
+                     "scheme/www./path context and are routinely false "
+                     "positives out of ciphertext or packed data")}
 
 
 # ----------------------------------------------------------------- disassembly
@@ -145,10 +167,20 @@ _FUNC_LINE = re.compile(
     re.IGNORECASE)
 
 
+_RAW_ARCH = {"x64": "i386:x86-64", "x86_64": "i386:x86-64", "x86": "i386",
+            "arm64": "aarch64", "aarch64": "aarch64", "arm": "arm"}
+
+
 def disasm(path: str | Path, symbol: str | None = None,
            start: str | None = None, count: int = 60,
-           section: str | None = None) -> dict[str, Any]:
-    """Disassemble via objdump, parsed into structured instructions."""
+           section: str | None = None, base: int | str | None = None,
+           arch: str = "x64") -> dict[str, Any]:
+    """Disassemble via objdump, parsed into structured instructions.
+
+    `base` treats `path` as a headerless flat/mapped image (issues.md §2 item 1
+    `re raw --base`) — the `objdump -b binary -m <arch> --adjust-vma=<base>`
+    invocation this campaign otherwise ran by hand every time.
+    """
     try:
         canon = guard.read_guard(path)
     except guard.Denied as exc:
@@ -158,11 +190,20 @@ def disasm(path: str | Path, symbol: str | None = None,
         return {"ok": False, "err": "objdump not available",
                 "hint": "install binutils (pkg install binutils)"}
 
-    cmd = [tool, "-d", "--no-show-raw-insn" if False else "-d", str(canon)]
-    if symbol:
+    if base is not None:
+        base_int = int(base, 0) if isinstance(base, str) else int(base)
+        machine = _RAW_ARCH.get(arch.lower())
+        if not machine:
+            return {"ok": False, "err": f"unsupported raw arch: {arch} "
+                                        f"(expected one of {sorted(_RAW_ARCH)})"}
+        cmd = [tool, "-D", "-b", "binary", "-m", machine,
+              f"--adjust-vma={hex(base_int)}", str(canon)]
+    elif symbol:
         cmd = [tool, "-d", f"--disassemble={symbol}", str(canon)]
     elif section:
         cmd = [tool, "-d", f"--section={section}", str(canon)]
+    else:
+        cmd = [tool, "-d", str(canon)]
     out, available = _run(cmd, timeout=TIMEOUT)
     if not available:
         return {"ok": False, "err": "objdump failed"}
@@ -381,6 +422,28 @@ def get_symbols(path: str | Path, limit: int = 200) -> dict[str, Any]:
         except Exception as exc:
             return {"ok": False, "err": str(exc), "path": str(path)}
     return {"ok": False, "err": f"unrecognized binary format for {path}"}
+
+
+def extract_strings(path: str | Path, min_len: int = 5, limit: int = 200) -> dict[str, Any]:
+    """Extract printable ASCII strings from a file (public wrapper around `_strings`).
+
+    `re triage` and other callers expect `{"ok", "strings", "count"}`; this is the
+    `native.extract_strings` entry point `runtimes.triage_binary` was already calling
+    before it existed as a real export.
+    """
+    try:
+        canon = guard.read_guard(path)
+    except guard.Denied as exc:
+        return {"ok": False, "err": f"{exc.code}: {exc.reason}"}
+    if not canon.is_file():
+        return {"ok": False, "err": "not_a_file", "path": str(canon)}
+    try:
+        data = canon.read_bytes()
+    except OSError as exc:
+        return {"ok": False, "err": str(exc)}
+    found = _strings(data, max(1, int(min_len)))
+    return {"ok": True, "path": str(canon), "strings": found[: max(0, int(limit))],
+            "count": len(found)}
 
 
 def checksec(path: str | Path) -> dict[str, Any]:

@@ -22,7 +22,14 @@ EXEMPT = {"mcp", "doctor", "version", "test", "init-project", "annotate", "diff"
           "capa", "crash", "usca", "graph", "block", "view", "checksec", "hooks",
           "patch", "rtti", "entropy", "pack", "strings", "needed", "disasm",
           "decompile", "trace", "triage", "slice", "live-probe", "rbxm", "deep-elf",
-          "anchors", "asar", "netcap", "apk"}
+          "anchors", "asar", "netcap", "apk",
+          # patch-run, unpack, wine-run, and lab all spawn (and, for patch-run, patch;
+          # for lab, run inside a user-namespace guest) a live process (real code
+          # execution), unlike every other re_inspect verb, which is read-only
+          # analysis. Deliberately CLI-only: an MCP client shouldn't get "run an
+          # arbitrary executable" through the same tool surface as "read this
+          # binary's sections".
+          "patch-run", "unpack", "wine-run", "lab"}
 
 
 def _re_verbs() -> set[str]:
