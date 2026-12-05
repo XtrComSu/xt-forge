@@ -21,3 +21,4 @@ artifacts/
 # markdown stays local; only skills/ ships .md
 *.md
 !skills/**/*.md
+!/README.md

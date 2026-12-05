@@ -101,9 +101,35 @@ def ledger() -> str:
                  "One SQLite ledger. Every doc view is a query over it, never a second source of truth.")
 
 
+def _counts() -> list[tuple[str, str]]:
+    import unittest
+    tests = unittest.TestLoader().discover(str(ROOT / "tests")).countTestCases()
+    skills = len(list((ROOT / "skills").glob("*/XTF-*")))
+    return [(str(verb_count()), "RE verbs"), (str(skills), "XTF skills"),
+            (f"{tests:,}", "tests in the suite"), ("3", "engines: Python, Rust, Go")]
+
+
+def stats() -> str:
+    items, w, h, pad, gap = _counts(), 700, 150, 28, 16
+    cw = (w - pad * 2 - gap * (len(items) - 1)) // len(items)
+    body = [f'<rect width="100%" height="100%" rx="16" fill="{BG}"/>',
+            f'<path d="M{pad} 20H{pad + 74}L{pad + 67} 26H{pad}Z" fill="{RED}"/>']
+    for i, (num, label) in enumerate(items):
+        x = pad + i * (cw + gap)
+        body.append(
+            f'<rect x="{x}" y="42" width="{cw}" height="84" rx="10" fill="{CARD}" stroke="{EDGE}"/>'
+            f'<text x="{x + 16}" y="82" fill="{PINK}" font-size="30" font-weight="700" '
+            f'font-family="system-ui,sans-serif">{escape(num)}</text>'
+            f'<text x="{x + 16}" y="108" fill="{MUTED}" font-size="12" '
+            f'font-family="system-ui,sans-serif">{escape(label)}</text>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+            'role="img" aria-label="xt-forge by the numbers">\n' + "\n".join(body) + "\n</svg>\n")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "re-instrumentation.svg").write_text(instrumentation(), encoding="utf-8")
+    (OUT / "by-the-numbers.svg").write_text(stats(), encoding="utf-8")
     (OUT / "re-evidence-ledger.svg").write_text(ledger(), encoding="utf-8")
 
 

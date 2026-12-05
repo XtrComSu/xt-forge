@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="150" viewBox="0 0 700 150" role="img" aria-label="xt-forge by the numbers">
+<rect width="100%" height="100%" rx="16" fill="#101116"/>
+<path d="M28 20H102L95 26H28Z" fill="#ff5057"/>
+<rect x="28" y="42" width="149" height="84" rx="10" fill="#1b1d25" stroke="#3b3e4b"/><text x="44" y="82" fill="#ff8589" font-size="30" font-weight="700" font-family="system-ui,sans-serif">203</text><text x="44" y="108" fill="#8293ad" font-size="12" font-family="system-ui,sans-serif">RE verbs</text>
+<rect x="193" y="42" width="149" height="84" rx="10" fill="#1b1d25" stroke="#3b3e4b"/><text x="209" y="82" fill="#ff8589" font-size="30" font-weight="700" font-family="system-ui,sans-serif">36</text><text x="209" y="108" fill="#8293ad" font-size="12" font-family="system-ui,sans-serif">XTF skills</text>
+<rect x="358" y="42" width="149" height="84" rx="10" fill="#1b1d25" stroke="#3b3e4b"/><text x="374" y="82" fill="#ff8589" font-size="30" font-weight="700" font-family="system-ui,sans-serif">1,827</text><text x="374" y="108" fill="#8293ad" font-size="12" font-family="system-ui,sans-serif">tests in the suite</text>
+<rect x="523" y="42" width="149" height="84" rx="10" fill="#1b1d25" stroke="#3b3e4b"/><text x="539" y="82" fill="#ff8589" font-size="30" font-weight="700" font-family="system-ui,sans-serif">3</text><text x="539" y="108" fill="#8293ad" font-size="12" font-family="system-ui,sans-serif">engines: Python, Rust, Go</text>
+</svg>
