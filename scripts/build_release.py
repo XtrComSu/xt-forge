@@ -125,6 +125,10 @@ def stage(platform: str, version: str, work: Path) -> tuple[Path, list[str]]:
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
+    # Markdown ships only under skills/ (the README is the repo's, not the bundle's).
+    for md in list(staging.rglob("*.md")):
+        if "skills" not in md.relative_to(staging).parts:
+            md.unlink()
     notes = []
     for builder in (build_hub, build_native):
         kept, note = builder(platform, staging)
